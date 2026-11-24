@@ -110,6 +110,7 @@ def recommend_u2i(data: Data, ctx: Context, cfg: dict, user_ids: np.ndarray,
     # user's category shares (from the weighted history) x item popularity: "popular in my categories"
     cat_codes, _ = pd.factorize(ctx.categories)
     item_cat = sp.csr_matrix((np.ones(len(cat_codes)), (np.arange(len(cat_codes)), cat_codes)))
+    R = _last_session_matrix(data.events, uidx, ctx.space, cfg) if c.get("w_recent", 0) > 0 else None
     cv = None
     if c.get("w_coview", 0) > 0:
         cv = coview_rows(data.events, ctx.space, np.arange(len(ctx.space.ids)), ctx.now, c.get("coview_days", 120))
@@ -119,11 +120,9 @@ def recommend_u2i(data: Data, ctx: Context, cfg: dict, user_ids: np.ndarray,
     for s in range(0, len(user_ids), batch):
         sl = slice(s, s + batch)
         Wb = W[sl]
-        ws = np.asarray(Wb @ ctx.sim)                                   # users x items
-        norm = np.sqrt(np.maximum(np.asarray(Wb.multiply(ws).sum(1)).ravel(), 1e-12))
-        content = ws / norm[:, None]
-        content[np.asarray(Wb.sum(1)).ravel() == 0] = 0.0
-        score = c["w_content"] * content + c["w_pop"] * ctx.pop[None, :]
+        score = c["w_content"] * _profile_scores(Wb, ctx.sim) + c["w_pop"] * ctx.pop[None, :]
+        if R is not None:    # short-term intent: items like the ones in the user's last session
+            score = score + c["w_recent"] * _profile_scores(R[sl], ctx.sim)
         if cv is not None:   # bonus hybrid: items co-viewed with the user's items
             cf = np.asarray(Wb @ cv)
             cf /= np.maximum(cf.max(1, keepdims=True), 1e-9)
@@ -143,12 +142,60 @@ def recommend_u2i(data: Data, ctx: Context, cfg: dict, user_ids: np.ndarray,
         if c["exclude_seen"]:
             sb = seen[sl].tocoo()
             score[sb.row, sb.col] = -np.inf
+        elif c.get("w_seen", 0) > 0 or c.get("max_seen") is not None:
+            score = _seen_items(score, Wb, seen[sl], c.get("w_seen", 0.0), c.get("max_seen"))
         idx, sc = _topk(score, ctx.k)
         q = c.get("new_items_quota", 0)
         if q and (ctx.is_new & ctx.allowed).any():
             idx, sc = _apply_new_quota(score, idx, sc, ctx.is_new, q)
         out_idx.append(idx); out_sc.append(sc)
     return _to_frame(user_ids, np.vstack(out_idx), np.vstack(out_sc), ctx.space, "user_id", "product_id")
+
+
+def _profile_scores(Wb: sp.csr_matrix, sim: np.ndarray) -> np.ndarray:
+    """Cosine between each user's weighted item profile and every item (0 for empty profiles)."""
+    ws = np.asarray(Wb @ sim)
+    norm = np.sqrt(np.maximum(np.asarray(Wb.multiply(ws).sum(1)).ravel(), 1e-12))
+    out = ws / norm[:, None]
+    out[np.asarray(Wb.sum(1)).ravel() == 0] = 0.0
+    return out
+
+
+def _last_session_matrix(events: pd.DataFrame, uidx: dict, space: ItemSpace, cfg: dict) -> sp.csr_matrix:
+    """users x items: event weights of each user's most recent session(s) only, no time decay."""
+    n = int(cfg["u2i"].get("recent_sessions", 1))
+    e = events[events.user_id.isin(uidx.keys()) & events.product_id.isin(space.index.keys())]
+    last = e.groupby(["user_id", "session_id"]).event_ts.max().reset_index()
+    last = last.sort_values("event_ts").groupby("user_id").tail(n)
+    e = e.merge(last[["user_id", "session_id"]], on=["user_id", "session_id"])
+    w = e.event_type.map(cfg["event_weights"]).fillna(1.0).to_numpy(float)
+    return sp.csr_matrix((w, (e.user_id.map(uidx), e.product_id.map(space.index))),
+                         shape=(len(uidx), len(space.ids)))
+
+
+def _seen_items(score: np.ndarray, Wb: sp.csr_matrix, seen_b: sp.csr_matrix, w_seen: float,
+                max_seen: int | None) -> np.ndarray:
+    """exclude_seen=false: give already seen items a repeat bonus (recency-weighted interaction,
+    scaled to [0,1] per user) and keep at most `max_seen` of them per user."""
+    score = score.copy()
+    if w_seen > 0:
+        rep = Wb.toarray()
+        rep /= np.maximum(rep.max(1, keepdims=True), 1e-12)
+        score += w_seen * rep
+    if max_seen is not None:
+        sb = seen_b.tocoo()
+        if max_seen <= 0:
+            score[sb.row, sb.col] = -np.inf
+        else:
+            masked = np.full_like(score, -np.inf)
+            masked[sb.row, sb.col] = score[sb.row, sb.col]
+            top_seen = np.argsort(-masked, axis=1)[:, :max_seen]
+            keep = np.zeros_like(score, bool)
+            np.put_along_axis(keep, top_seen, True, 1)
+            drop = np.zeros_like(score, bool)
+            drop[sb.row, sb.col] = True
+            score[drop & ~keep] = -np.inf
+    return score
 
 
 def _apply_new_quota(score, idx, sc, is_new, q):

@@ -86,3 +86,15 @@ def test_error_analysis_tables(setup):
     assert set(tables) >= {"u2i_by_history", "i2i_new_vs_old", "i2i_by_category"}
     h = tables["u2i_by_history"]
     assert h.n.sum() == res["n_users"] and abs(h.share.sum() - 1) < 1e-3
+
+
+def test_seen_and_recent_options(setup):
+    from src.config import apply_overrides
+    cfg, data, *_ , users, targets = setup
+    now = to_ts(data.meta["as_of"], end_of_day=True)
+    c = apply_overrides(cfg, ["u2i.exclude_seen=false", "u2i.max_seen=2", "u2i.w_seen=1", "u2i.w_recent=0.3"])
+    u2i, _, _ = run_all(data, c, now, users[:50], targets[:5], K)
+    seen = set(zip(data.events.user_id, data.events.product_id))
+    per_user = u2i.assign(s=[(u, p) in seen for u, p in zip(u2i.user_id, u2i.product_id)]).groupby("user_id").s.sum()
+    assert per_user.max() <= 2 and per_user.sum() > 0          # seen items allowed, but capped
+    assert u2i.groupby("user_id").size().eq(K).all()

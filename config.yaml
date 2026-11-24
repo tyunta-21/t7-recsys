@@ -46,10 +46,15 @@ u2i:
   pop_days: 30
   new_item_pop_factor: 0.5     # new items get category-mean popularity * factor
   new_items_quota: 1           # guaranteed new items in every list (0 = off)
-  exclude_seen: true
+  w_recent: 0.0                # short-term intent: profile of the user's last session(s), added to the long profile
+  recent_sessions: 1
+  exclude_seen: true           # false = already seen items may be recommended again
+  w_seen: 0.0                  # (exclude_seen=false) repeat bonus for seen items, recency-weighted
+  max_seen: null               # (exclude_seen=false) at most this many seen items per list (null = no limit)
 
 offline:                       # train = events before as_of - test_days, test = the last test_days
   n_users: 6000
   n_i2i_targets: 1500
   hide_items_frac: 0.0         # cold-start test: hide history of this share of items
   seed: 42
+  truth_include_seen: false    # true = offline truth also counts returns to seen items (only to tune w_seen/max_seen)
