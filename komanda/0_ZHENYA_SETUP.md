@@ -31,7 +31,7 @@
 4. **Settings → Collaborators → Add people**: пригласите Data engineer, Аналитика и MLOps.
 
 ## 2. Labels (2 минуты)
-**Issues → Labels → New label**: `role:data`, `role:ml`, `role:analyst`, `role:mlops`, `role:presenter`, `docs`, `ci`.
+**Issues → Labels → New label**: `role:data`, `role:ml`, `role:analyst`, `role:mlops`, `role:qa`, `docs`, `ci`.
 
 ## 3. Issues: задачи (10 минут)
 **Issues → New issue.** Создавайте строго в этом порядке, тогда номера совпадут с заданиями участников.
@@ -49,7 +49,10 @@
 | 8 | README: badge va jamoa jadvali | MLOps | role:mlops, docs | README da tests badge va Jamoa bo'limi |
 | 9 | Model va vaznlarni tanlash (run 37–43) | Zhenya | role:ml | Topshiriqlar jadvali, REPORT 3-bo'lim |
 | 10 | Yakuniy run va REPORT | Zhenya | role:ml, docs | Yakuniy run_id, REPORT 6-bo'lim |
-| 11 | Himoya taqdimoti (10 daqiqa) | Taqdimot | role:presenter, docs | 8–10 slayd PDF, reports/T7_taqdimot.pdf |
+| 11 | Himoya taqdimoti (10 daqiqa) | Zhenya + Data engineer | role:ml, role:data, docs | 8–10 slayd PDF, reports/T7_taqdimot.pdf |
+| 13 | QA: toza o'rnatish tekshiruvi va atamalar lug'ati | QA | role:qa, docs | docs/QA_CHECKLIST.md, docs/GLOSSARY.md |
+
+(#12 — это PR с файлами v13, поэтому задача QA получила номер 13.)
 
 Участников можно назначить исполнителями, только когда они приняли приглашение. Если кто-то ещё не принял, назначьте его позже.
 
@@ -80,6 +83,6 @@
 Закройте #1, когда пункты 1–5 готовы.
 
 ## 7. Разослать задания
-Каждому участнику отправьте его файл из папки `komanda/`: `1_DATA_ENGINEER.md`, `2_ANALITIK.md`, `3_MLOPS.md`, `5_TAQDIMOT.md`.
+Каждому участнику отправьте его файл из папки `komanda/`: `1_DATA_ENGINEER.md`, `2_ANALITIK.md`, `3_MLOPS.md`, `6_QA.md`. `5_TAQDIMOT.md` — для вас и Data engineer.
 Data engineer дополнительно получает `.env`, лично и вне GitHub.
 Как ревьюить их PR, описано в `4_ZHENYA_REVIEW.md`.

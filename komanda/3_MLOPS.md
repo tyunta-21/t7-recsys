@@ -7,7 +7,7 @@
 
 ## Проект (контекст)
 
-Учебный командный проект T7 «Content-based tavsiya tizimi», команда «4» (4 человека).
+Учебный командный проект T7 «Content-based tavsiya tizimi», команда «4» (5 человек).
 Рекомендательная система для маркетплейса на Python:
 - **u2i**: 10 товаров каждому пользователю из `raw.test_users`;
 - **i2i**: 10 похожих товаров для каждого товара из `raw.test_items`, включая новые товары без истории.
@@ -24,7 +24,7 @@
 - `reports/REPORT.md` — отчёт;
 - `JAMOA.md` — роли.
 
-Роли (5 человек): ML engineer — Zhenya (модель и сдачи), Data engineer (второй основной участник), Аналитик, MLOps, Taqdimot (презентация).
+Роли (5 человек): ML engineer — Zhenya (модель, сдачи, презентация), Data engineer (второй основной участник, данные и презентация), Аналитик, MLOps, QA (проверка запуска и словарь терминов).
 Работа идёт в общем приватном репозитории GitHub `t7-recsys`. Каждый коммитит **со своего аккаунта в свою ветку**
 и открывает Pull Request, Zhenya проверяет PR и сливает.
 
@@ -92,11 +92,11 @@ Labels: `role:mlops`, `ci` → **Create pull request**. В PR должна бы�
 
 | Ishtirokchi | Rol | Nima qildi |
 |---|---|---|
-| Zhenya | ML engineer | repozitoriy va board, model, vazn tanlash, topshiriqlar (eng yaxshi run 43 — 0.1241, excellent), code review |
-| ... | Data engineer | data audit, offline validatsiya, cold-start test, vektorlash solishtirmasi |
+| Zhenya | ML engineer | repozitoriy va board, model, vazn tanlash, topshiriqlar (eng yaxshi run 43 — 0.1241, excellent), code review, himoya taqdimoti |
+| ... | Data engineer | data audit, offline validatsiya, cold-start test, vektorlash solishtirmasi, himoya taqdimoti |
 | ... | Analitik | audit grafiklari, i2i namunalari tahlili |
 | ... | MLOps | GitHub Actions avtotestlari, README |
-| ... | Taqdimot | himoya uchun slaydlar (10 daqiqa) |
+| ... | QA | toza o'rnatish tekshiruvi (QA_CHECKLIST), atamalar lug'ati (GLOSSARY) |
 ```
 Имена спроси у человека → сообщение `docs(mlops): README badge va jamoa jadvali` → **Commit changes**.
 Если PR ещё открыт, изменение попадёт в него само.
