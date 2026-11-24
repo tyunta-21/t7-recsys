@@ -14,7 +14,7 @@
    ```
 3. Загрузка из вашей рабочей папки:
    ```
-   cd ~/Downloads && unzip -o t7_recsys_v12.zip && cd t7_recsys
+   cd ~/Downloads && unzip -o t7_recsys_v13.zip && cd t7_recsys
    git init
    git add .
    git status
@@ -31,7 +31,7 @@
 4. **Settings → Collaborators → Add people**: пригласите Data engineer, Аналитика и MLOps.
 
 ## 2. Labels (2 минуты)
-**Issues → Labels → New label**: `role:data`, `role:ml`, `role:analyst`, `role:mlops`, `docs`, `ci`.
+**Issues → Labels → New label**: `role:data`, `role:ml`, `role:analyst`, `role:mlops`, `role:presenter`, `docs`, `ci`.
 
 ## 3. Issues: задачи (10 минут)
 **Issues → New issue.** Создавайте строго в этом порядке, тогда номера совпадут с заданиями участников.
@@ -48,14 +48,15 @@
 | 7 | GitHub Actions avtotestlari | MLOps | role:mlops, ci | .github/workflows/tests.yml, yashil belgi |
 | 8 | README: badge va jamoa jadvali | MLOps | role:mlops, docs | README da tests badge va Jamoa bo'limi |
 | 9 | Model va vaznlarni tanlash (run 37–43) | Zhenya | role:ml | Topshiriqlar jadvali, REPORT 3-bo'lim |
-| 10 | Yakuniy run, REPORT va taqdimot | Zhenya | role:ml, docs | Yakuniy run_id, REPORT 6-bo'lim, slaydlar |
+| 10 | Yakuniy run va REPORT | Zhenya | role:ml, docs | Yakuniy run_id, REPORT 6-bo'lim |
+| 11 | Himoya taqdimoti (10 daqiqa) | Taqdimot | role:presenter, docs | 8–10 slayd PDF, reports/T7_taqdimot.pdf |
 
 Участников можно назначить исполнителями, только когда они приняли приглашение. Если кто-то ещё не принял, назначьте его позже.
 
 ## 4. Доска (Projects, 5 минут)
 1. Вкладка **Projects → New project → Board**, имя `T7 — Jamoa 4`.
 2. Колонки: `Todo`, `In Progress`, `Done`.
-3. Внизу колонки **Add item** → наберите `#` и добавьте все 10 issues.
+3. Внизу колонки **Add item** → наберите `#` и добавьте все 11 issues.
 4. **⋯ → Workflows**: включите «Item closed → Done» и «Pull request merged → Done».
 5. Привяжите доску к репозиторию: в репозитории **Projects → Link a project**.
 
@@ -74,11 +75,11 @@
 
 ## 6. Ваши задачи #9 и #10
 - **#9**: таблица сдач 37–43 уже лежит в `reports/REPORT.md`, раздел 3. Вставьте её в комментарий issue и закройте его.
-- **#10**: закройте, когда будут финальный run, отчёт и презентация.
+- **#10**: закройте, когда будут финальный run и отчёт.
 
 Закройте #1, когда пункты 1–5 готовы.
 
 ## 7. Разослать задания
-Каждому участнику отправьте его файл из папки `komanda/`: `1_DATA_ENGINEER.md`, `2_ANALITIK.md`, `3_MLOPS.md`.
+Каждому участнику отправьте его файл из папки `komanda/`: `1_DATA_ENGINEER.md`, `2_ANALITIK.md`, `3_MLOPS.md`, `5_TAQDIMOT.md`.
 Data engineer дополнительно получает `.env`, лично и вне GitHub.
 Как ревьюить их PR, описано в `4_ZHENYA_REVIEW.md`.
