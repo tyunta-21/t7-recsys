@@ -45,7 +45,8 @@
 
 ## Твоя роль: QA (проверка качества)
 
-Задача: проверить, что проект можно запустить «с нуля» по инструкции `ZAPUSK.md` на чужом компьютере, записать результат
+Задача: проверить, что проект можно запустить «с нуля» по инструкции `ZAPUSK.md` на чужом компьютере, **замерить время и
+окружение, проверить, что результат совпадает с эталоном** (воспроизводимость), записать результат
 и помочь команде на защите понятным словарём терминов. Модель и код ты **не меняешь**. Объём примерно 2–3 часа. Issue #13.
 
 Почему это важно: если инструкция работает только у автора, проект нельзя повторить. Ты первый «посторонний» пользователь.
@@ -67,12 +68,19 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
-Дальше две проверки, которым **не нужна база**:
+Дальше три проверки, которым **не нужна база**:
 ```
 pytest -q
 python -m src.evaluate --source synthetic
+python -m src.repro --save-env docs/qa_env.json
 ```
 Первая должна закончиться словом `passed`. Вторая печатает метрики на искусственных данных (`score`, `u2i_ndcg_at_10` и т. д.).
+Третья — **проверка воспроизводимости**: модель считается два раза, результат сравнивается с эталоном ML engineer
+(`reports/repro_reference.json`, score 0.3253). В конце должно быть `REPRODUCIBLE`. В файл `docs/qa_env.json`
+сохраняются версии Python и библиотек, время и результаты: это данные для твоего отчёта.
+
+Замеряй время каждого шага: перед командой `date +%T`, после неё снова `date +%T`. Для `pip install` и `pytest` удобно
+`time pip install -r requirements.txt` и `time pytest -q` (смотри строку `real`).
 
 Шаги с `.env`, `src.download` и `src.recommend` **не выполняй**: они требуют пароль и тратят попытки.
 Просто прочитай их и отметь, понятно ли написано.
@@ -102,14 +110,29 @@ Sana: ...  ·  Kompyuter: macOS ..., Python ...  ·  Tekshiruvchi: ...
 | 3 | Kutubxonalar | pip install -r requirements.txt | | | |
 | 4 | Testlar | pytest -q | | | N passed |
 | 5 | Sintetik baholash | python -m src.evaluate --source synthetic | | | score = ... |
-| 6 | .env va download bo'limi (faqat o'qish) | — | | | tushunarli / tushunarsiz |
+| 6 | Takrorlanuvchanlik | python -m src.repro --save-env docs/qa_env.json | | | REPRODUCIBLE? farq = ... |
+| 7 | .env va download bo'limi (faqat o'qish) | — | | | tushunarli / tushunarsiz |
+
+## Muhit va takrorlanuvchanlik
+
+| | Etalon (ML engineer) | GitHub Actions (MLOps) | QA kompyuteri |
+|---|---|---|---|
+| OS | | ubuntu-latest | macOS ... |
+| Python | | 3.11 | |
+| numpy / pandas / scikit-learn | | | |
+| score (sintetik) | 0.3253 | | |
+| Bir ishga tushirish vaqti, s | | | |
 
 ## Xulosa
 - Loyihani noldan ishga tushirish uchun jami ... daqiqa kerak bo'ldi.
+- Natija etalon bilan mos keldimi (farq ...), demak model boshqa kompyuterda ham bir xil ishlaydi / ishlamaydi.
 - Topilgan muammolar: #.., #.. (yoki: muammo topilmadi).
 - Tavsiya: ...
 ```
-Заполни таблицу реальными результатами из шага 2 → сообщение `docs(qa): toza o'rnatish tekshiruvi` → **Commit changes**.
+Заполни таблицы реальными результатами из шага 2. Колонку «Etalon» возьми из `reports/repro_reference.json`,
+колонку GitHub Actions — со страницы последнего запуска MLOps (**Actions → запуск → Summary**); если CI ещё не готов, оставь «—».
+Загрузи и `docs/qa_env.json`. Эти же цифры коротко перенеси в `reports/REPORT.md`, **раздел 8**.
+Затем сообщение `docs(qa): toza o'rnatish tekshiruvi` → **Commit changes**.
 
 ### 5. Файл `docs/GLOSSARY.md` — словарь терминов (40 минут)
 12–15 терминов проекта, каждый **1–2 предложения простым узбекским языком** и, где можно, пример из нашего проекта.
@@ -130,7 +153,20 @@ yangi mahsulotlar kvotasi, co-view (birga ko'rilgan), mashhurlik (popularity), o
 **Compare & pull request** → в описании `Closes #13` и 2–3 строки, что проверено.
 Reviewers: Zhenya, Labels: `role:qa`, `docs` → **Create pull request**.
 
+## Чтобы работу было видно в GitHub (важно для оценки)
+Учитель смотрит не только на результат, но и на то, **как шла работа**. Поэтому:
+- **Один шаг — один коммит** со своего аккаунта, с понятным сообщением (`docs(...)`, `ci(...)`). Не загружай всё одним коммитом в конце.
+  Хорошо, когда в PR 4–6 коммитов.
+- **Описание PR** — не пустое: что сделано, 2–3 цифры результата, картинка или ссылка на файл, `Closes #N`.
+- **Ревью-диалог**: Zhenya оставит замечание. Ответь на него в PR своими словами («Tuzatdim, commit ...»), исправь отдельным коммитом
+  и нажми **Resolve conversation**.
+- **Issues**: если нашёл проблему или вопрос, заведи issue с меткой своей роли, а не пиши в мессенджер. Своими issue-комментариями
+  отмечай прогресс («grafiklar tayyor, xulosalar ustida ishlayapman»).
+- **Доска**: карточка `Todo → In Progress` в начале работы; в `Done` она уедет сама после слияния PR.
+- Перед каждым `git commit` или **Commit changes** проверь, что в коммите нет `.env`, паролей и папки `data/`.
+
 ## Для защиты (подготовь человеку шпаргалку из 3–4 пунктов)
 - Зачем нужна проверка «с нуля»: проект должен повторяться на любом компьютере, а не только у автора.
 - Сколько заняла установка и что нашли (ссылки на issues или «всё работает»).
+- Воспроизводимость: на трёх разных компьютерах (ML engineer, GitHub, ваш Mac) score одинаковый (или отличается на столько-то, и почему).
 - 2–3 термина из словаря, которые помогут слушателям: NDCG, cold-start, content-based.

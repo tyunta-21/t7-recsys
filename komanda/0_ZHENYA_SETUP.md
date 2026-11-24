@@ -45,14 +45,15 @@
 | 4 | Vektorlash usullari solishtirmasi | Data engineer | role:data | Notebook 7-qism; REPORT 2-bo'lim |
 | 5 | Audit grafiklari | Analitik | role:analyst, docs | 2 ta grafik + 3 xulosa, REPORT 1-bo'lim |
 | 6 | i2i namunalari tahlili (5 ta) | Analitik | role:analyst, docs | REPORT 5-bo'lim |
-| 7 | GitHub Actions avtotestlari | MLOps | role:mlops, ci | .github/workflows/tests.yml, yashil belgi |
+| 7 | CI: testlar, qamrov (coverage) va takrorlanuvchanlik | MLOps | role:mlops, ci | tests.yml: pytest, coverage, src.repro |
 | 8 | README: badge va jamoa jadvali | MLOps | role:mlops, docs | README da tests badge va Jamoa bo'limi |
 | 9 | Model va vaznlarni tanlash (run 37–43) | Zhenya | role:ml | Topshiriqlar jadvali, REPORT 3-bo'lim |
 | 10 | Yakuniy run va REPORT | Zhenya | role:ml, docs | Yakuniy run_id, REPORT 6-bo'lim |
 | 11 | Himoya taqdimoti (10 daqiqa) | Zhenya + Data engineer | role:ml, role:data, docs | 8–10 slayd PDF, reports/T7_taqdimot.pdf |
-| 13 | QA: toza o'rnatish tekshiruvi va atamalar lug'ati | QA | role:qa, docs | docs/QA_CHECKLIST.md, docs/GLOSSARY.md |
+| 13 | QA: takrorlanuvchanlik hisoboti va atamalar lug'ati | QA | role:qa, docs | docs/QA_CHECKLIST.md, docs/qa_env.json, docs/GLOSSARY.md |
+| 15 | Model xatolari tahlili: qayerda model zaif | Analitik | role:analyst, docs | src.error_analysis → 2 grafik, REPORT 7-bo'lim |
 
-(#12 — это PR с файлами v13, поэтому задача QA получила номер 13.)
+(#12 и #14 — это PR, поэтому номера задач идут с пропусками.)
 
 Участников можно назначить исполнителями, только когда они приняли приглашение. Если кто-то ещё не принял, назначьте его позже.
 

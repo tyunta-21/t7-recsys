@@ -75,3 +75,14 @@ def test_offline_beats_popularity_only():
 def test_overrides():
     cfg = apply_overrides({"a": {"b": 1}}, ["a.b=0.5", "c.d=[1, 2]"])
     assert cfg == {"a": {"b": 0.5}, "c": {"d": [1, 2]}}
+
+
+def test_error_analysis_tables(setup):
+    from src.error_analysis import analyse
+    cfg, data, *_ = setup
+    details: dict = {}
+    res = offline_eval(data, cfg, verbose=False, details=details)
+    tables = analyse(details)
+    assert set(tables) >= {"u2i_by_history", "i2i_new_vs_old", "i2i_by_category"}
+    h = tables["u2i_by_history"]
+    assert h.n.sum() == res["n_users"] and abs(h.share.sum() - 1) < 1e-3
