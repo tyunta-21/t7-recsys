@@ -17,7 +17,7 @@
 его человек получает от ML engineer (Zhenya). База работает раундами, сдача идёт через `eval.score_run`,
 не больше 10 сдач в день на команду. Лучший результат (run 43, 0.1241, статус excellent) уже получен ML engineer.
 
-Код проекта лежит в GitHub-репозитории `t7-recsys` (и в архиве `t7_recsys_v12.zip`). Главное о нём:
+Код проекта лежит в GitHub-репозитории `t7-recsys` (и в архиве `t7_recsys_v13.zip`). Главное о нём:
 - `README.md` — устройство;
 - `ZAPUSK.md` — запуск на Mac;
 - `config.yaml` — веса;
@@ -25,7 +25,7 @@
 - `reports/REPORT.md` — отчёт;
 - `JAMOA.md` — роли.
 
-Роли: ML engineer — Zhenya (модель и сдачи), Data engineer, Аналитик, MLOps.
+Роли (5 человек): ML engineer — Zhenya (модель и сдачи), Data engineer (второй основной участник), Аналитик, MLOps, Taqdimot (презентация).
 Работа идёт в общем приватном репозитории GitHub `t7-recsys`. Каждый коммитит **со своего аккаунта в свою ветку**
 и открывает Pull Request, Zhenya проверяет PR и сливает.
 

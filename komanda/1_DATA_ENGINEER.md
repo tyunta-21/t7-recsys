@@ -17,7 +17,7 @@
 его человек получает от ML engineer (Zhenya). База работает раундами, сдача идёт через `eval.score_run`,
 не больше 10 сдач в день на команду. Лучший результат (run 43, 0.1241, статус excellent) уже получен ML engineer.
 
-Код проекта лежит в GitHub-репозитории `t7-recsys` (и в архиве `t7_recsys_v12.zip`). Главное о нём:
+Код проекта лежит в GitHub-репозитории `t7-recsys` (и в архиве `t7_recsys_v13.zip`). Главное о нём:
 - `README.md` — устройство;
 - `ZAPUSK.md` — запуск на Mac;
 - `config.yaml` — веса;
@@ -25,7 +25,7 @@
 - `reports/REPORT.md` — отчёт;
 - `JAMOA.md` — роли.
 
-Роли: ML engineer — Zhenya (модель и сдачи), Data engineer, Аналитик, MLOps.
+Роли (5 человек): ML engineer — Zhenya (модель и сдачи), Data engineer (второй основной участник), Аналитик, MLOps, Taqdimot (презентация).
 Работа идёт в общем приватном репозитории GitHub `t7-recsys`. Каждый коммитит **со своего аккаунта в свою ветку**
 и открывает Pull Request, Zhenya проверяет PR и сливает.
 
@@ -79,9 +79,10 @@ python -m src.download           # данные в data/cache/
 ```
 git checkout -b data/audit        # имя ветки: роль/задача
 jupyter nbconvert --to notebook --execute --inplace notebooks/data_engineer.ipynb
+jupyter nbconvert --to notebook --execute --inplace notebooks/validation.ipynb
 ```
-Можно и интерактивно: `jupyter notebook notebooks/data_engineer.ipynb`.
-В блокноте 7 частей. Каждая часть заканчивается ячейкой **«Вывод»**: заполни их по реальным цифрам (3–5 пунктов),
+Можно и интерактивно: `jupyter notebook notebooks/`.
+Части 1–5 лежат в `data_engineer.ipynb`, части 6–7 в `validation.ipynb`. Каждая часть заканчивается ячейкой **«Вывод»**: заполни их по реальным цифрам (3–5 пунктов),
 понятным языком, и **обсуди каждый вывод с человеком**. Части:
 1. обзор раунда;
 2. аудит каталога: пропуски, дубли, категории и цены, варианты написания;
@@ -105,7 +106,7 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/data_engineer.ipyn
 ### 6. Коммит и PR
 ```
 git status                              # нет .env и data/
-git add notebooks/data_engineer.ipynb reports/
+git add notebooks/ reports/
 git commit -m "docs(data): katalog audit, offline validatsiya va cold-start test"
 git push -u origin data/audit
 ```
