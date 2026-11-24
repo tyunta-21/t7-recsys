@@ -28,7 +28,7 @@
    ```
    Вместо пароля Git попросит **токен**. Его делают так: github.com → фото профиля → Settings → Developer settings →
    Personal access tokens → Tokens (classic) → Generate new token, галочка `repo`. Скопируйте токен и вставьте его вместо пароля.
-4. **Settings → Collaborators → Add people**: пригласите Data engineer, Аналитика и MLOps.
+4. **Settings → Collaborators → Add people**: пригласите Data engineer, Аналитика, MLOps и QA.
 
 ## 2. Labels (2 минуты)
 **Issues → Labels → New label**: `role:data`, `role:ml`, `role:analyst`, `role:mlops`, `role:qa`, `docs`, `ci`.
@@ -63,7 +63,7 @@
 ## 4. Доска (Projects, 5 минут)
 1. Вкладка **Projects → New project → Board**, имя `T7 — Jamoa 4`.
 2. Колонки: `Todo`, `In Progress`, `Done`.
-3. Внизу колонки **Add item** → наберите `#` и добавьте все 11 issues.
+3. Внизу колонки **Add item** → наберите `#` и добавьте все issues из таблицы выше (#1–#11, #13, #15–#18; #12 и #14 — это PR).
 4. **⋯ → Workflows**: включите «Item closed → Done» и «Pull request merged → Done».
 5. Привяжите доску к репозиторию: в репозитории **Projects → Link a project**.
 
