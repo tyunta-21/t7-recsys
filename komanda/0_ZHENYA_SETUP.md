@@ -28,10 +28,10 @@
    ```
    Вместо пароля Git попросит **токен**. Его делают так: github.com → фото профиля → Settings → Developer settings →
    Personal access tokens → Tokens (classic) → Generate new token, галочка `repo`. Скопируйте токен и вставьте его вместо пароля.
-4. **Settings → Collaborators → Add people**: пригласите Data engineer, Аналитика и MLOps.
+4. **Settings → Collaborators → Add people**: пригласите Data engineer, Аналитика, MLOps и QA.
 
 ## 2. Labels (2 минуты)
-**Issues → Labels → New label**: `role:data`, `role:ml`, `role:analyst`, `role:mlops`, `role:presenter`, `docs`, `ci`.
+**Issues → Labels → New label**: `role:data`, `role:ml`, `role:analyst`, `role:mlops`, `role:qa`, `docs`, `ci`.
 
 ## 3. Issues: задачи (10 минут)
 **Issues → New issue.** Создавайте строго в этом порядке, тогда номера совпадут с заданиями участников.
@@ -45,18 +45,25 @@
 | 4 | Vektorlash usullari solishtirmasi | Data engineer | role:data | Notebook 7-qism; REPORT 2-bo'lim |
 | 5 | Audit grafiklari | Analitik | role:analyst, docs | 2 ta grafik + 3 xulosa, REPORT 1-bo'lim |
 | 6 | i2i namunalari tahlili (5 ta) | Analitik | role:analyst, docs | REPORT 5-bo'lim |
-| 7 | GitHub Actions avtotestlari | MLOps | role:mlops, ci | .github/workflows/tests.yml, yashil belgi |
+| 7 | CI: testlar, qamrov (coverage) va takrorlanuvchanlik | MLOps | role:mlops, ci | tests.yml: pytest, coverage, src.repro |
 | 8 | README: badge va jamoa jadvali | MLOps | role:mlops, docs | README da tests badge va Jamoa bo'limi |
 | 9 | Model va vaznlarni tanlash (run 37–43) | Zhenya | role:ml | Topshiriqlar jadvali, REPORT 3-bo'lim |
 | 10 | Yakuniy run va REPORT | Zhenya | role:ml, docs | Yakuniy run_id, REPORT 6-bo'lim |
-| 11 | Himoya taqdimoti (10 daqiqa) | Taqdimot | role:presenter, docs | 8–10 slayd PDF, reports/T7_taqdimot.pdf |
+| 11 | Himoya taqdimoti (10 daqiqa) | Zhenya + Data engineer | role:ml, role:data, docs | 8–10 slayd PDF, reports/T7_taqdimot.pdf |
+| 13 | QA: takrorlanuvchanlik hisoboti va atamalar lug'ati | QA | role:qa, docs | docs/QA_CHECKLIST.md, docs/qa_env.json, docs/GLOSSARY.md |
+| 15 | Model xatolari tahlili: qayerda model zaif | Analitik | role:analyst, docs | src.error_analysis → 2 grafik, REPORT 7-bo'lim |
+| 16 | Streamlit dashboard: tavsiyalarni ko'rish | Analitik | role:analyst | app/dashboard.py, skrinshot |
+| 17 | Chegaraviy holatlar uchun avtotestlar | QA | role:qa, ci | tests/test_edge_cases.py |
+| 18 | CI: notebooklarni tekshirish va Docker (bonus) | MLOps | role:mlops, ci | notebooks.yml, Dockerfile |
+
+(#12 и #14 — это PR, поэтому номера задач идут с пропусками.)
 
 Участников можно назначить исполнителями, только когда они приняли приглашение. Если кто-то ещё не принял, назначьте его позже.
 
 ## 4. Доска (Projects, 5 минут)
 1. Вкладка **Projects → New project → Board**, имя `T7 — Jamoa 4`.
 2. Колонки: `Todo`, `In Progress`, `Done`.
-3. Внизу колонки **Add item** → наберите `#` и добавьте все 11 issues.
+3. Внизу колонки **Add item** → наберите `#` и добавьте все issues из таблицы выше (#1–#11, #13, #15–#18; #12 и #14 — это PR).
 4. **⋯ → Workflows**: включите «Item closed → Done» и «Pull request merged → Done».
 5. Привяжите доску к репозиторию: в репозитории **Projects → Link a project**.
 
@@ -80,6 +87,6 @@
 Закройте #1, когда пункты 1–5 готовы.
 
 ## 7. Разослать задания
-Каждому участнику отправьте его файл из папки `komanda/`: `1_DATA_ENGINEER.md`, `2_ANALITIK.md`, `3_MLOPS.md`, `5_TAQDIMOT.md`.
+Каждому участнику отправьте его файл из папки `komanda/`: `1_DATA_ENGINEER.md`, `2_ANALITIK.md`, `3_MLOPS.md`, `6_QA.md`. `5_TAQDIMOT.md` — для вас и Data engineer.
 Data engineer дополнительно получает `.env`, лично и вне GitHub.
 Как ревьюить их PR, описано в `4_ZHENYA_REVIEW.md`.

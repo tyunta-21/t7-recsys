@@ -82,7 +82,8 @@ def recall_subset(recs: dict, rel: dict, items: set, k: int = 10) -> float:
 
 
 # ------------------------------------------------------------------ protocol
-def offline_eval(data: Data, cfg: dict, verbose: bool = True) -> dict:
+def offline_eval(data: Data, cfg: dict, verbose: bool = True, details: dict | None = None) -> dict:
+    """details: optional dict that receives per-key data for error analysis (src.error_analysis)."""
     o = cfg["offline"]
     rng = np.random.default_rng(o["seed"])
     k = k_from(data, cfg)
@@ -140,6 +141,9 @@ def offline_eval(data: Data, cfg: dict, verbose: bool = True) -> dict:
         n_users=len(users), n_cold=len(cold), n_targets=len(targets), n_new_targets=len(new_t), k=k,
         test_window=f"{cutoff.date()}..{(end - pd.Timedelta(days=1)).date()}", seconds=round(elapsed, 1),
     )
+    if details is not None:
+        details.update(train=train, ru=ru, ri=ri, rel_u=rel_u, rel_i=rel_i, users=users, targets=targets,
+                       new_targets=new_t, cold=cold, k=k, products=data.products)
     if verbose:
         for k, v in res.items():
             print(f"  {k:26s} {v:.4f}" if isinstance(v, float) else f"  {k:26s} {v}")

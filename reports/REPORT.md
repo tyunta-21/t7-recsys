@@ -65,3 +65,15 @@ Yakuniy model: matn (TF-IDF so'z + char n-gram) va struktura (kategoriya, brend,
 i2i da co-view gibridi va mashhurlik, u2i da butun tarix bo'yicha profil + mashhurlik + yangi mahsulotlar kvotasi.
 Run 43: score 0.1241 (baseline 0.0716 dan +73 %), status excellent. Sozlamalar `config.yaml` da, qayta ishga tushirish:
 `python -m src.recommend --run-name <nom> --score`.
+
+## 7. Xatolar tahlili: model qayerda zaif
+
+> TODO (Analitik, issue #15). Ma'lumot: `python -m src.error_analysis` → `reports/error_analysis/*.csv`.
+> 1–2 grafik (`reports/figures/xatolar_*.png`) va 3–4 xulosa: tarixi kam foydalanuvchilar, yangi va eski mahsulotlar,
+> eng zaif kategoriyalar, `i2i_worst.csv` dagi 2–3 misol. Har bir xulosaga bitta yaxshilash g'oyasi.
+
+## 8. Takrorlanuvchanlik
+
+> TODO (QA, issue #13; MLOps, issue #7). `python -m src.repro`: sintetik ma'lumotda ikki marta ishga tushirish,
+> natija mos keladimi, `reports/repro_reference.json` bilan farq, muhit (Python va kutubxonalar versiyasi), vaqt.
+> GitHub Actions dagi natija va QA kompyuteridagi natijani taqqoslash jadvali.

@@ -37,6 +37,8 @@ pytest -q                                             # тесты на синт
 | `src/evaluate.py` | офлайн-валидация, сегменты warm/cold, cold-start тест, grid search |
 | `src/recommend.py` | итоговый прогон, проверка формата, запись обеих таблиц одним run_id, `eval.score_run` |
 | `src/compare.py` | таблица сравнения векторизаций и 5 примеров i2i для отчёта |
+| `src/error_analysis.py` | анализ ошибок: качество по группам пользователей, категориям, новым/старым товарам → `reports/error_analysis/` |
+| `src/repro.py` | проверка воспроизводимости на синтетике (2 прогона + эталон `reports/repro_reference.json`), используется в CI |
 | `src/download.py` | проверка подключения, скачивание данных |
 | `src/runsql.py` | запуск `.sql` файлов без psql, результаты в CSV |
 | `sql/` | аудит каталога и событий, проверка run |

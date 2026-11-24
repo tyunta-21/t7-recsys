@@ -6,15 +6,19 @@
 1. Открой вкладку **Pull requests** → нужный PR.
 2. **Files changed**: проверь, что
    - нет `.env`, паролей и папки `data/`;
-   - участник менял только свою зону: Data engineer — `notebooks/`, `reports/`; Аналитик — `reports/`;
-     MLOps — `.github/`, `README.md`;
+   - участник менял только свою зону: Data engineer — `notebooks/`, `reports/`; Аналитик — `reports/`, `app/`, `.streamlit/`, `requirements-app.txt`;
+     MLOps — `.github/`, `Dockerfile`, `.dockerignore`, `README.md`; QA — `docs/`, `tests/test_edge_cases.py`, `reports/REPORT.md` (раздел 8);
+   - никто, кроме тебя, не меняет `src/` и `config.yaml`; найденные баги приходят как issues, их чинишь ты;
    - тексты в `REPORT.md` осмысленные, а цифры правдоподобные.
 3. Внизу PR должна быть зелёная галочка **tests**, когда MLOps её настроит.
-4. Если нужна правка: оставь комментарий к строке (значок «+» у строки) → **Review changes → Request changes**.
+4. **Оставь хотя бы 1–2 настоящих замечания** к строкам (значок «+» у строки): уточнить цифру, переформулировать вывод,
+   добавить подпись к графику. Это нормальный ревью-диалог, учитель его видит. → **Review changes → Request changes**.
+   Участник отвечает в PR, исправляет отдельным коммитом и нажимает **Resolve conversation**.
 5. Если всё хорошо: **Review changes → Approve → Submit review**.
 
 ## Как слить
-1. Кнопка **Squash and merge**: все коммиты PR станут одним аккуратным коммитом. Заголовок оставь в формате `docs(data): ...`.
+1. Стрелка рядом с кнопкой → **Create a merge commit** (не Squash). Так в `main` останутся все коммиты участника с его именем,
+   и они будут видны в **Insights → Contributors**. При Squash вся работа превращается в один коммит.
 2. **Delete branch** после слияния.
 3. Issues из `Closes #N` закроются сами, а карточки на доске уедут в `Done`.
 
