@@ -47,11 +47,14 @@ def ndcg_recall(recs: dict, rel: dict, k: int = 10, graded: bool = True) -> tupl
 EVAL_WEIGHTS = {"view": 1, "wishlist": 2, "add_to_cart": 3, "cart": 3, "purchase": 4}
 
 
-def u2i_truth(train: pd.DataFrame, test: pd.DataFrame, weights: dict = EVAL_WEIGHTS) -> dict:
-    """Items a user touched in test but not in train; value = max event weight."""
+def u2i_truth(train: pd.DataFrame, test: pd.DataFrame, weights: dict = EVAL_WEIGHTS,
+              include_seen: bool = False) -> dict:
+    """Items a user touched in test (by default only items not seen in train); value = max event weight.
+    include_seen=True: also count returns to already seen items (what we do not know about eval.score_run)."""
     t = test.assign(w=test.event_type.map(weights).fillna(1))
-    seen = set(zip(train.user_id, train.product_id))
-    t = t[[(u, p) not in seen for u, p in zip(t.user_id, t.product_id)]]
+    if not include_seen:
+        seen = set(zip(train.user_id, train.product_id))
+        t = t[[(u, p) not in seen for u, p in zip(t.user_id, t.product_id)]]
     g = t.groupby(["user_id", "product_id"])["w"].max().reset_index()
     return {u: dict(zip(d.product_id, d.w)) for u, d in g.groupby("user_id")}
 
@@ -98,7 +101,7 @@ def offline_eval(data: Data, cfg: dict, verbose: bool = True, details: dict | No
         hidden = set(rng.choice(with_hist, int(len(with_hist) * o["hide_items_frac"]), replace=False))
         train = replace(train, events=train.events[~train.events.product_id.isin(hidden)])
 
-    rel_u = u2i_truth(train.events, test, EVAL_WEIGHTS)
+    rel_u = u2i_truth(train.events, test, EVAL_WEIGHTS, include_seen=o.get("truth_include_seen", False))
     users = np.array(sorted(rel_u))
     if len(users) > o["n_users"]:
         users = np.sort(rng.choice(users, o["n_users"], replace=False))
