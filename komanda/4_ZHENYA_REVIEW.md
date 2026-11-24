@@ -6,8 +6,9 @@
 1. Открой вкладку **Pull requests** → нужный PR.
 2. **Files changed**: проверь, что
    - нет `.env`, паролей и папки `data/`;
-   - участник менял только свою зону: Data engineer — `notebooks/`, `reports/`; Аналитик — `reports/`;
-     MLOps — `.github/`, `README.md`; QA — `docs/`, `reports/REPORT.md` (раздел 8);
+   - участник менял только свою зону: Data engineer — `notebooks/`, `reports/`; Аналитик — `reports/`, `app/`, `.streamlit/`, `requirements-app.txt`;
+     MLOps — `.github/`, `Dockerfile`, `.dockerignore`, `README.md`; QA — `docs/`, `tests/test_edge_cases.py`, `reports/REPORT.md` (раздел 8);
+   - никто, кроме тебя, не меняет `src/` и `config.yaml`; найденные баги приходят как issues, их чинишь ты;
    - тексты в `REPORT.md` осмысленные, а цифры правдоподобные.
 3. Внизу PR должна быть зелёная галочка **tests**, когда MLOps её настроит.
 4. **Оставь хотя бы 1–2 настоящих замечания** к строкам (значок «+» у строки): уточнить цифру, переформулировать вывод,

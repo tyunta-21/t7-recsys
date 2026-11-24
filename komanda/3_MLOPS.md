@@ -46,14 +46,15 @@
 ## Твоя роль: MLOps
 
 Задача: сделать так, чтобы GitHub автоматически проверял код при каждом изменении: тесты, **покрытие кода тестами**
-и **воспроизводимость результата**. Потом описать команду в README. Объём примерно 3 часа. Всё делается на сайте GitHub.
+и **воспроизводимость результата**, проверять блокноты, по желанию собрать Docker-образ. Потом описать команду в README.
+Объём примерно 5–6 часов, задачи #7, #8 и #18. Всё делается на сайте GitHub.
 
 ## Шаги
 
 ### 1. Подготовка
 1. Человек регистрируется на github.com и принимает приглашение в репозиторий `t7-recsys`. Его присылает Zhenya.
 2. На странице репозитория: кнопка ветки `main` → вписать `mlops/ci-tests` → **Create branch**.
-3. Projects → доска `T7 — Jamoa 4`: свои карточки #7 и #8 переведи в `In Progress`.
+3. Projects → доска `T7 — Jamoa 4`: свои карточки #7, #8 и #18 переведи в `In Progress`.
 
 ### 2. Автотесты (GitHub Actions)
 В ветке `mlops/ci-tests`: **Add file → Create new file**, имя `.github/workflows/tests.yml`, содержимое:
@@ -101,16 +102,93 @@ jobs:
 и объясни её человеку. В коде проекта ничего не меняй: если падает сам код, это сообщают Zhenya.
 
 ### 3. Pull Request
-**Compare & pull request**. В шаблоне описания впиши `Closes #7` и `Closes #8`, Reviewers: Zhenya,
+**Compare & pull request**. В шаблоне описания впиши `Closes #7`, `Closes #8` и `Closes #18`, Reviewers: Zhenya,
 Labels: `role:mlops`, `ci` → **Create pull request**. В PR должна быть видна проверка **tests** с галочкой.
 После первого зелёного запуска скажи Zhenya: теперь можно включить в правиле для `main` обязательную проверку `pytest`.
 
-### 4. README: значок тестов и раздел «Jamoa»
+### 4. Проверка блокнотов (issue #18, 1 час)
+Блокноты Data engineer тоже код, и они могут сломаться после изменений. Проверим, что они выполняются от начала до конца.
+В блокнотах уже есть переключатель: при `T7_SOURCE=synthetic` они берут игрушечные данные, база не нужна.
+
+В ветке `mlops/ci-tests` создай `.github/workflows/notebooks.yml`:
+```yaml
+name: notebooks
+on:
+  push:
+    paths: ["notebooks/**", "src/**", "config.yaml"]   # только когда меняются блокноты или код
+  pull_request:
+    paths: ["notebooks/**", "src/**", "config.yaml"]
+  workflow_dispatch:                                    # кнопка ручного запуска во вкладке Actions
+jobs:
+  execute:
+    runs-on: ubuntu-latest
+    env:
+      T7_SOURCE: synthetic          # блокноты берут синтетические данные
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Notebooklarni bajarish
+        run: |
+          mkdir -p executed
+          for nb in notebooks/*.ipynb; do
+            jupyter nbconvert --to notebook --execute "$nb" --output-dir executed \
+              --ExecutePreprocessor.timeout=600
+          done
+      - uses: actions/upload-artifact@v4   # выполненные блокноты с графиками
+        with:
+          name: executed-notebooks
+          path: executed/
+```
+Сообщение `ci: notebooklarni tekshirish`. Во вкладке **Actions** нажми **notebooks → Run workflow**, дождись зелёной галочки
+и скачай артефакт `executed-notebooks`: внутри блокноты с построенными графиками.
+
+### 5. Бонус по желанию: Docker (issue #18, 1–2 часа)
+Docker упаковывает проект с нужной версией Python и библиотек в «контейнер», который одинаково работает на любом компьютере.
+Docker Desktop ставить **не обязательно**: образ соберёт сам GitHub.
+
+1. Файл `Dockerfile` в корне:
+   ```dockerfile
+   FROM python:3.11-slim
+   WORKDIR /app
+   COPY requirements.txt .
+   RUN pip install --no-cache-dir -r requirements.txt
+   COPY . .
+   # по умолчанию: тесты и проверка воспроизводимости, база не нужна
+   CMD ["sh", "-c", "pytest -q && python -m src.repro"]
+   ```
+2. Файл `.dockerignore`, чтобы в образ не попали секреты и данные:
+   ```
+   .env
+   data/
+   .venv/
+   .git/
+   **/__pycache__
+   ```
+3. В `.github/workflows/tests.yml` добавь второй job:
+   ```yaml
+     docker:
+       runs-on: ubuntu-latest
+       steps:
+         - uses: actions/checkout@v4
+         - run: docker build -t t7-recsys .
+         - run: docker run --rm t7-recsys
+   ```
+   Отступ `docker:` — такой же, как у `pytest:`.
+4. Сообщение `ci: Docker obrazi`. В Actions должны быть зелёными оба job.
+
+Если Docker не заработает, это нормально: опиши в PR, что пробовал и какая ошибка. Бонус не обязателен.
+
+### 6. README: значок тестов и раздел «Jamoa»
 В той же ветке `README.md` → карандаш.
 Сразу под первым заголовком добавь два значка: статус тестов и процент покрытия (`<владелец>` — логин владельца, `NN` — процент из Summary):
 ```
 ![tests](https://github.com/<владелец>/t7-recsys/actions/workflows/tests.yml/badge.svg)
 ![coverage](https://img.shields.io/badge/coverage-NN%25-brightgreen)
+![notebooks](https://github.com/<владелец>/t7-recsys/actions/workflows/notebooks.yml/badge.svg)
 ```
 Значок покрытия статический (shields.io только рисует картинку по тексту из ссылки, код и данные туда не уходят). Цифру обнови, если она заметно изменится.
 В конец файла:
@@ -145,4 +223,6 @@ Labels: `role:mlops`, `ci` → **Create pull request**. В PR должна бы�
 - Что проверяют тесты: формат сдачи, отсутствие уже виденных товаров, квоту новых товаров, метрики (`tests/`).
 - Показать вкладку Actions и зелёную галочку в PR.
 - Coverage: сколько процентов кода покрыто тестами и какие файлы не покрыты (например, `recommend.py` пишет в базу, его в CI не запускаем).
+- Блокноты проверяются автоматически: если кто-то сломает код, красный крестик появится до слияния.
+- Docker (если сделали): один и тот же контейнер работает везде, версия Python и библиотек зафиксированы.
 - Воспроизводимость: на «чистом» компьютере GitHub модель даёт тот же `score`, что и у ML engineer. Значит, результат не зависит от одного ноутбука.

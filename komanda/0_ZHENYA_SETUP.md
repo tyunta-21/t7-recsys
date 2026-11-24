@@ -52,6 +52,9 @@
 | 11 | Himoya taqdimoti (10 daqiqa) | Zhenya + Data engineer | role:ml, role:data, docs | 8–10 slayd PDF, reports/T7_taqdimot.pdf |
 | 13 | QA: takrorlanuvchanlik hisoboti va atamalar lug'ati | QA | role:qa, docs | docs/QA_CHECKLIST.md, docs/qa_env.json, docs/GLOSSARY.md |
 | 15 | Model xatolari tahlili: qayerda model zaif | Analitik | role:analyst, docs | src.error_analysis → 2 grafik, REPORT 7-bo'lim |
+| 16 | Streamlit dashboard: tavsiyalarni ko'rish | Analitik | role:analyst | app/dashboard.py, skrinshot |
+| 17 | Chegaraviy holatlar uchun avtotestlar | QA | role:qa, ci | tests/test_edge_cases.py |
+| 18 | CI: notebooklarni tekshirish va Docker (bonus) | MLOps | role:mlops, ci | notebooks.yml, Dockerfile |
 
 (#12 и #14 — это PR, поэтому номера задач идут с пропусками.)
 
