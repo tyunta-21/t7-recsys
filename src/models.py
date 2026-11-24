@@ -1,0 +1,199 @@
+"""u2i and i2i recommenders built on the content item space."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+import scipy.sparse as sp
+
+from .data import Data
+from .profiles import impute_new_items_pop, interaction_matrix, popularity, seen_matrix
+from .vectors import ItemSpace, build_item_space
+
+
+@dataclass
+class Context:
+    space: ItemSpace
+    sim: np.ndarray          # item x item content cosine
+    pop: np.ndarray          # popularity incl. imputed for new items
+    is_new: np.ndarray       # no history in train (or flagged new in test_items)
+    allowed: np.ndarray      # item can be recommended (available before the test window ends)
+    now: pd.Timestamp
+    k: int
+    categories: np.ndarray = None   # category per item row
+
+
+def build_context(data: Data, cfg: dict, now: pd.Timestamp, k: int = 10,
+                  catalog_until: pd.Timestamp | None = None) -> Context:
+    """now: events before it are history. catalog_until: products created before it are in the
+    catalog (offline: products published during the test window are 'new items' without history,
+    like raw.test_items.is_new in a real round). Test items are always kept."""
+    cat_end = catalog_until if catalog_until is not None else now
+    keep = (data.products.created_at < cat_end) | data.products.product_id.isin(data.test_items.product_id)
+    products = data.products[keep].reset_index(drop=True)
+    space = build_item_space(products, cfg)
+    sim = space.similarity()
+    has_hist = np.zeros(len(space.ids), bool)
+    has_hist[[space.index[p] for p in data.events.product_id.unique() if p in space.index]] = True
+    flagged = set(data.test_items.product_id[data.test_items.is_new]) if len(data.test_items) else set()
+    is_new = ~has_hist | np.isin(space.ids, list(flagged))
+    pop = popularity(data.events, space, cfg, now)
+    pop = impute_new_items_pop(pop, ~is_new, products.category.to_numpy(), cfg["u2i"]["new_item_pop_factor"])
+    horizon = now + pd.Timedelta(days=cfg.get("test_days", 14))
+    allowed = (products.available_from.isna() | (products.available_from < horizon)).to_numpy()
+    return Context(space, sim, pop, is_new, allowed, now, k, products.category.to_numpy())
+
+
+def _topk(scores: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray]:
+    """Row-wise top-k indices sorted by score desc (ties -> lower index)."""
+    k = min(k, scores.shape[1])
+    part = np.argpartition(-scores, k - 1, axis=1)[:, :k]
+    part_scores = np.take_along_axis(scores, part, 1)
+    order = np.lexsort((part, -part_scores), axis=1)
+    idx = np.take_along_axis(part, order, 1)
+    return idx, np.take_along_axis(scores, idx, 1)
+
+
+def _to_frame(keys: np.ndarray, idx: np.ndarray, sc: np.ndarray, space: ItemSpace,
+              key_col: str, item_col: str) -> pd.DataFrame:
+    n, k = idx.shape
+    df = pd.DataFrame({key_col: np.repeat(keys, k), "rank": np.tile(np.arange(1, k + 1), n),
+                       item_col: space.ids[idx.ravel()], "score": sc.ravel().astype(float)})
+    return df[np.isfinite(df.score)].reset_index(drop=True)
+
+
+# ----------------------------------------------------------------------- i2i
+def coview_rows(events: pd.DataFrame, space: ItemSpace, rows: np.ndarray, now: pd.Timestamp,
+                days: int) -> np.ndarray:
+    """Cosine-normalized co-session counts for the given item rows (train only)."""
+    e = events[(events.event_ts >= now - pd.Timedelta(days=days)) & events.product_id.isin(space.index.keys())]
+    e = e.drop_duplicates(["session_id", "product_id"])
+    if not len(e):
+        return np.zeros((len(rows), len(space.ids)), np.float32)
+    s_codes, _ = pd.factorize(e.session_id)
+    b = sp.csr_matrix((np.ones(len(e), np.float32), (s_codes, e.product_id.map(space.index))),
+                      shape=(s_codes.max() + 1, len(space.ids)))
+    c = (b.T.tocsr()[rows] @ b).toarray()
+    deg = np.asarray(b.sum(0)).ravel()
+    c /= np.sqrt(np.outer(deg[rows], deg)) + 1e-9
+    return c.astype(np.float32)
+
+
+def recommend_i2i(data: Data, ctx: Context, cfg: dict, target_ids: np.ndarray) -> pd.DataFrame:
+    c = cfg["i2i"]
+    target_ids = np.asarray([t for t in target_ids if t in ctx.space.index])
+    rows = np.array([ctx.space.index[t] for t in target_ids], dtype=int)
+    scores = c["w_content"] * ctx.sim[rows]
+    if c.get("w_coview", 0) > 0:
+        scores = scores + c["w_coview"] * coview_rows(data.events, ctx.space, rows, ctx.now, c["coview_days"])
+    if c.get("w_pop", 0) > 0:
+        scores = scores + c["w_pop"] * ctx.pop[None, :]
+    new_t = ctx.is_new[rows]
+    if c.get("w_pop_new", 0) > 0 and new_t.any():   # new targets have no co-view: lean on popular similar items
+        scores[new_t] = scores[new_t] + c["w_pop_new"] * ctx.pop[None, :]
+    scores[:, ~ctx.allowed] = -np.inf
+    scores[np.arange(len(rows)), rows] = -np.inf   # never recommend the item itself
+    idx, sc = _topk(scores, ctx.k)
+    return _to_frame(target_ids, idx, sc, ctx.space, "product_id", "similar_id")
+
+
+# ----------------------------------------------------------------------- u2i
+def recommend_u2i(data: Data, ctx: Context, cfg: dict, user_ids: np.ndarray,
+                  batch: int = 2000) -> pd.DataFrame:
+    c = cfg["u2i"]
+    user_ids = np.asarray(user_ids)
+    uidx = {u: i for i, u in enumerate(user_ids)}
+    W = interaction_matrix(data.events, uidx, ctx.space, cfg, ctx.now)
+    seen = seen_matrix(data.events, uidx, ctx.space)
+    demo = _demo_pop(data, ctx, cfg, user_ids) if c.get("w_demo_pop", 0) > 0 and len(data.users) else None
+    # user's category shares (from the weighted history) x item popularity: "popular in my categories"
+    cat_codes, _ = pd.factorize(ctx.categories)
+    item_cat = sp.csr_matrix((np.ones(len(cat_codes)), (np.arange(len(cat_codes)), cat_codes)))
+    cv = None
+    if c.get("w_coview", 0) > 0:
+        cv = coview_rows(data.events, ctx.space, np.arange(len(ctx.space.ids)), ctx.now, c.get("coview_days", 120))
+        np.fill_diagonal(cv, 0.0)
+
+    out_idx, out_sc = [], []
+    for s in range(0, len(user_ids), batch):
+        sl = slice(s, s + batch)
+        Wb = W[sl]
+        ws = np.asarray(Wb @ ctx.sim)                                   # users x items
+        norm = np.sqrt(np.maximum(np.asarray(Wb.multiply(ws).sum(1)).ravel(), 1e-12))
+        content = ws / norm[:, None]
+        content[np.asarray(Wb.sum(1)).ravel() == 0] = 0.0
+        score = c["w_content"] * content + c["w_pop"] * ctx.pop[None, :]
+        if cv is not None:   # bonus hybrid: items co-viewed with the user's items
+            cf = np.asarray(Wb @ cv)
+            cf /= np.maximum(cf.max(1, keepdims=True), 1e-9)
+            score = score + c["w_coview"] * cf
+        if c.get("w_catpop", 0) > 0:
+            share = np.asarray((Wb @ item_cat).todense())
+            share /= np.maximum(share.sum(1, keepdims=True), 1e-12)
+            score = score + c["w_catpop"] * (share @ item_cat.T.toarray()) * ctx.pop[None, :]
+        if demo is not None:
+            seg_m, seg_rows = demo
+            r = seg_rows[sl]
+            d = np.zeros_like(score)
+            d[r >= 0] = seg_m[r[r >= 0]]
+            score = score + c["w_demo_pop"] * d
+        score = score.astype(np.float32)
+        score[:, ~ctx.allowed] = -np.inf
+        if c["exclude_seen"]:
+            sb = seen[sl].tocoo()
+            score[sb.row, sb.col] = -np.inf
+        idx, sc = _topk(score, ctx.k)
+        q = c.get("new_items_quota", 0)
+        if q and (ctx.is_new & ctx.allowed).any():
+            idx, sc = _apply_new_quota(score, idx, sc, ctx.is_new, q)
+        out_idx.append(idx); out_sc.append(sc)
+    return _to_frame(user_ids, np.vstack(out_idx), np.vstack(out_sc), ctx.space, "user_id", "product_id")
+
+
+def _apply_new_quota(score, idx, sc, is_new, q):
+    """Guarantee at least q new items per list: replace the weakest old items."""
+    new_cols = np.flatnonzero(is_new)
+    best_new = new_cols[np.argsort(-score[:, new_cols], axis=1)[:, :q]]
+    idx, sc = idx.copy(), sc.copy()
+    for r in range(idx.shape[0]):
+        need = q - is_new[idx[r]].sum()
+        if need <= 0:
+            continue
+        present = set(idx[r])
+        cand = [j for j in best_new[r] if j not in present and np.isfinite(score[r, j])][:need]
+        old_pos = [p for p in range(idx.shape[1] - 1, -1, -1) if not is_new[idx[r, p]]][:len(cand)]
+        for p, j in zip(old_pos, cand):
+            idx[r, p] = j
+            sc[r, p] = score[r, j]
+        o = np.argsort(-sc[r], kind="stable")
+        idx[r], sc[r] = idx[r, o], sc[r, o]
+    return idx, sc
+
+
+def _demo_pop(data: Data, ctx: Context, cfg: dict, user_ids: np.ndarray):
+    """Popularity inside user segments (columns from config, e.g. gender, region).
+    Returns (segments x items in [0,1], segment row per user or -1)."""
+    cols = cfg["u2i"].get("demo_columns", ["gender"])
+    u = data.users.set_index("user_id")
+    seg = u[cols].astype(object).where(u[cols].notna(), "na").astype(str).apply(lambda r: "|".join(r), axis=1)
+    e = data.events[data.events.event_ts >= ctx.now - pd.Timedelta(days=cfg["u2i"]["pop_days"] * 3)]
+    e = e[e.product_id.isin(ctx.space.index.keys())]
+    e = e.assign(seg=e.user_id.map(seg)).dropna(subset=["seg"])
+    codes, uniq = pd.factorize(e.seg)
+    w = e.event_type.map(cfg["event_weights"]).fillna(1).to_numpy(float)
+    m = sp.csr_matrix((w, (codes, e.product_id.map(ctx.space.index))),
+                      shape=(len(uniq), len(ctx.space.ids))).toarray()
+    m = np.log1p(m)
+    m /= np.maximum(m.max(1, keepdims=True), 1e-9)
+    seg_index = {s: i for i, s in enumerate(uniq)}
+    rows = pd.Series(user_ids).map(seg).map(seg_index).fillna(-1).astype(int).to_numpy()
+    return m.astype(np.float32), rows
+
+
+def run_all(data: Data, cfg: dict, now: pd.Timestamp, user_ids, target_ids,
+            k: int = 10, catalog_until: pd.Timestamp | None = None) -> tuple[pd.DataFrame, pd.DataFrame, Context]:
+    ctx = build_context(data, cfg, now, k, catalog_until)
+    u2i = recommend_u2i(data, ctx, cfg, np.asarray(user_ids))
+    i2i = recommend_i2i(data, ctx, cfg, np.asarray(target_ids))
+    return u2i, i2i, ctx

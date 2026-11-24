@@ -1,0 +1,77 @@
+import numpy as np
+import pytest
+
+from src.config import apply_overrides, load_config
+from src.data import make_synthetic, to_ts
+from src.evaluate import offline_eval
+from src.models import run_all
+from src.recommend import validate
+
+K = 10
+
+
+@pytest.fixture(scope="module")
+def setup():
+    cfg = load_config("config.yaml")
+    data = make_synthetic(n_products=200, n_users=300, seed=1)
+    now = to_ts(data.meta["as_of"], end_of_day=True)
+    users = data.test_users.user_id.to_numpy()
+    targets = data.test_items.product_id.to_numpy()
+    u2i, i2i, ctx = run_all(data, cfg, now, users, targets, K)
+    return cfg, data, u2i, i2i, ctx, users, targets
+
+
+def test_submission_format(setup):
+    cfg, data, u2i, i2i, ctx, users, targets = setup
+    assert validate(u2i, i2i, users, targets, set(ctx.space.ids[ctx.is_new]), K) == []
+    assert list(u2i.columns) == ["user_id", "rank", "product_id", "score"]
+    assert list(i2i.columns) == ["product_id", "rank", "similar_id", "score"]
+
+
+def test_no_seen_items(setup):
+    cfg, data, u2i, *_ = setup
+    seen = set(zip(data.events.user_id, data.events.product_id))
+    assert not any((u, p) in seen for u, p in zip(u2i.user_id, u2i.product_id))
+
+
+def test_new_items_quota(setup):
+    cfg, data, u2i, i2i, ctx, *_ = setup
+    new = set(ctx.space.ids[ctx.is_new])
+    per_user = u2i.assign(n=u2i.product_id.isin(new)).groupby("user_id").n.sum()
+    assert (per_user >= cfg["u2i"]["new_items_quota"]).all()
+
+
+def test_ranks_sorted_by_score(setup):
+    u2i, i2i = setup[2], setup[3]
+    for df, key in ((u2i, "user_id"), (i2i, "product_id")):
+        s = df.sort_values([key, "rank"])
+        assert (s.groupby(key).score.diff().dropna() <= 1e-9).all()
+
+
+def test_i2i_same_category_dominates(setup):
+    cfg, data, u2i, i2i, *_ = setup
+    cat = dict(zip(data.products.product_id, data.products.category))
+    same = np.mean([cat[a] == cat[b] for a, b in zip(i2i.product_id, i2i.similar_id)])
+    assert same > 0.5
+
+
+def test_k_is_respected(setup):
+    cfg, data, *_ = setup
+    now = to_ts(data.meta["as_of"], end_of_day=True)
+    u2i, i2i, _ = run_all(data, cfg, now, data.test_users.user_id[:20], data.test_items.product_id[:5], 30)
+    assert (u2i.groupby("user_id").size() == 30).all() and (i2i.groupby("product_id").size() == 30).all()
+
+
+def test_offline_beats_popularity_only():
+    cfg = load_config("config.yaml")
+    data = make_synthetic(seed=3)
+    cfg = apply_overrides(cfg, ["u2i.w_coview=0"])
+    full = offline_eval(data, cfg, verbose=False)
+    pop = offline_eval(data, apply_overrides(cfg, ["u2i.w_content=0"]), verbose=False)
+    assert full["u2i_users_covered"] == 1.0
+    assert full["u2i_ndcg_at_10"] >= pop["u2i_ndcg_at_10"]
+
+
+def test_overrides():
+    cfg = apply_overrides({"a": {"b": 1}}, ["a.b=0.5", "c.d=[1, 2]"])
+    assert cfg == {"a": {"b": 0.5}, "c": {"d": [1, 2]}}
