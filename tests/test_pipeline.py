@@ -98,3 +98,14 @@ def test_seen_and_recent_options(setup):
     per_user = u2i.assign(s=[(u, p) in seen for u, p in zip(u2i.user_id, u2i.product_id)]).groupby("user_id").s.sum()
     assert per_user.max() <= 2 and per_user.sum() > 0          # seen items allowed, but capped
     assert u2i.groupby("user_id").size().eq(K).all()
+
+
+def test_i2i_options_run(setup):
+    from src.config import apply_overrides
+    cfg, data, *_ , users, targets = setup
+    now = to_ts(data.meta["as_of"], end_of_day=True)
+    c = apply_overrides(cfg, ["i2i.w_coview_2hop=1", "i2i.coview_2hop_new_only=false", "i2i.coview_alpha=0.7",
+                              "i2i.coview_half_life=30", "i2i.w_same_cat=0.3", "i2i.w_price=0.3"])
+    _, i2i, _ = run_all(data, c, now, users[:5], targets, K)
+    assert i2i.groupby("product_id").size().eq(K).all()
+    assert not (i2i.product_id == i2i.similar_id).any()
