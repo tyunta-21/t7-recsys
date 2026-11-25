@@ -27,3 +27,10 @@ jobs:
           path: |
             coverage.xml
             repro.json
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t t7-recsys .
+      - run: docker run --rm t7-recsys
