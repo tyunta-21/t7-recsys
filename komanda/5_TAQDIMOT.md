@@ -64,6 +64,7 @@
 5. Vektorlash usullari solishtirmasi (REPORT, раздел 2).
 6. Cold-start: yangi mahsulotlar va yangi foydalanuvchilar (REPORT, раздел 4).
 7. Topshiriqlar tarixi: run 37 → 43, 0.090 → 0.1241, excellent (REPORT, раздел 3). Сделай простой график роста score.
+   Сразу после него вставь 3 слайда об экспериментах из `komanda/8_TAJRIBALAR_SLAYD.md` (что пробовали, почему, итог).
 8. i2i namunalari: 1–2 misol (REPORT, раздел 5).
 9. Jamoa va ish jarayoni: rollar, GitHub (board, PR, avtotestlar).
 10. Xulosa.
