@@ -22,6 +22,7 @@ class Context:
     now: pd.Timestamp
     k: int
     categories: np.ndarray = None   # category per item row
+    prices: np.ndarray = None       # price per item row (NaN if unknown)
 
 
 def build_context(data: Data, cfg: dict, now: pd.Timestamp, k: int = 10,
@@ -42,7 +43,8 @@ def build_context(data: Data, cfg: dict, now: pd.Timestamp, k: int = 10,
     pop = impute_new_items_pop(pop, ~is_new, products.category.to_numpy(), cfg["u2i"]["new_item_pop_factor"])
     horizon = now + pd.Timedelta(days=cfg.get("test_days", 14))
     allowed = (products.available_from.isna() | (products.available_from < horizon)).to_numpy()
-    return Context(space, sim, pop, is_new, allowed, now, k, products.category.to_numpy())
+    return Context(space, sim, pop, is_new, allowed, now, k, products.category.to_numpy(),
+                   pd.to_numeric(products.price, errors="coerce").to_numpy(float))
 
 
 def _topk(scores: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray]:
@@ -65,19 +67,42 @@ def _to_frame(keys: np.ndarray, idx: np.ndarray, sc: np.ndarray, space: ItemSpac
 
 # ----------------------------------------------------------------------- i2i
 def coview_rows(events: pd.DataFrame, space: ItemSpace, rows: np.ndarray, now: pd.Timestamp,
-                days: int) -> np.ndarray:
-    """Cosine-normalized co-session counts for the given item rows (train only)."""
+                days: int, alpha: float = 0.5, half_life: float | None = None) -> np.ndarray:
+    """Normalized co-session counts for the given item rows (train only).
+    alpha=0.5: cosine; alpha>0.5 divides more by the target's own popularity, alpha<0.5 punishes
+    popular candidates more. half_life (days): recent sessions count more."""
     e = events[(events.event_ts >= now - pd.Timedelta(days=days)) & events.product_id.isin(space.index.keys())]
     e = e.drop_duplicates(["session_id", "product_id"])
     if not len(e):
         return np.zeros((len(rows), len(space.ids)), np.float32)
     s_codes, _ = pd.factorize(e.session_id)
-    b = sp.csr_matrix((np.ones(len(e), np.float32), (s_codes, e.product_id.map(space.index))),
+    w = np.ones(len(e), np.float32)
+    if half_life:
+        last = e.groupby("session_id").event_ts.transform("max")
+        w = np.power(0.5, (now - last).dt.total_seconds().to_numpy() / 86400.0 / half_life).astype(np.float32)
+    b = sp.csr_matrix((w, (s_codes, e.product_id.map(space.index))),
                       shape=(s_codes.max() + 1, len(space.ids)))
-    c = (b.T.tocsr()[rows] @ b).toarray()
+    bin_ = b.copy(); bin_.data[:] = 1.0
+    c = (bin_.T.tocsr()[rows] @ b).toarray()     # weighted by the session weight once
     deg = np.asarray(b.sum(0)).ravel()
-    c /= np.sqrt(np.outer(deg[rows], deg)) + 1e-9
+    c /= np.power(deg[rows], alpha)[:, None] * np.power(deg, 1.0 - alpha)[None, :] + 1e-9
     return c.astype(np.float32)
+
+
+def _coview_2hop(data: Data, ctx: Context, c: dict, rows: np.ndarray, has_cv: np.ndarray) -> np.ndarray:
+    """Co-view borrowed from the target's nearest content neighbours that have co-view history:
+    sum_j sim(t, j) * coview(j, .) / sum_j sim(t, j). Helps new items, which have no sessions yet."""
+    n = int(c.get("n_neighbors", 10))
+    s = ctx.sim[rows].copy()
+    s[:, ~has_cv] = -np.inf
+    s[np.arange(len(rows)), rows] = -np.inf
+    nb = np.argpartition(-s, n - 1, axis=1)[:, :n]
+    w = np.maximum(np.take_along_axis(s, nb, 1), 0.0)
+    uniq, inv = np.unique(nb, return_inverse=True)
+    cv = coview_rows(data.events, ctx.space, uniq, ctx.now, c["coview_days"],
+                     c.get("coview_alpha", 0.5), c.get("coview_half_life"))
+    out = np.einsum("tn,tnm->tm", w, cv[inv.reshape(nb.shape)])
+    return out / np.maximum(w.sum(1, keepdims=True), 1e-9)
 
 
 def recommend_i2i(data: Data, ctx: Context, cfg: dict, target_ids: np.ndarray) -> pd.DataFrame:
@@ -86,12 +111,27 @@ def recommend_i2i(data: Data, ctx: Context, cfg: dict, target_ids: np.ndarray) -
     rows = np.array([ctx.space.index[t] for t in target_ids], dtype=int)
     scores = c["w_content"] * ctx.sim[rows]
     if c.get("w_coview", 0) > 0:
-        scores = scores + c["w_coview"] * coview_rows(data.events, ctx.space, rows, ctx.now, c["coview_days"])
+        scores = scores + c["w_coview"] * coview_rows(data.events, ctx.space, rows, ctx.now, c["coview_days"],
+                                                      c.get("coview_alpha", 0.5), c.get("coview_half_life"))
+    if c.get("w_coview_2hop", 0) > 0:
+        recent = data.events[data.events.event_ts >= ctx.now - pd.Timedelta(days=c["coview_days"])]
+        has_cv = np.zeros(len(ctx.space.ids), bool)
+        has_cv[[ctx.space.index[p] for p in recent.product_id.unique() if p in ctx.space.index]] = True
+        sel = np.flatnonzero(ctx.is_new[rows] if c.get("coview_2hop_new_only", True) else np.ones(len(rows), bool))
+        for s in range(0, len(sel), 500):          # batches keep memory small
+            b = sel[s:s + 500]
+            scores[b] = scores[b] + c["w_coview_2hop"] * _coview_2hop(data, ctx, c, rows[b], has_cv)
+    if c.get("w_same_cat", 0) > 0 and ctx.categories is not None:
+        scores = scores + c["w_same_cat"] * (ctx.categories[rows][:, None] == ctx.categories[None, :])
+    if c.get("w_price", 0) > 0 and ctx.prices is not None and np.isfinite(ctx.prices).any():
+        lp = np.log1p(np.nan_to_num(ctx.prices, nan=float(np.nanmedian(ctx.prices))))
+        scores = scores + c["w_price"] * np.exp(-np.abs(lp[rows][:, None] - lp[None, :]) / c.get("price_scale", 0.5))
     if c.get("w_pop", 0) > 0:
         scores = scores + c["w_pop"] * ctx.pop[None, :]
     new_t = ctx.is_new[rows]
     if c.get("w_pop_new", 0) > 0 and new_t.any():   # new targets have no co-view: lean on popular similar items
         scores[new_t] = scores[new_t] + c["w_pop_new"] * ctx.pop[None, :]
+    scores = scores.astype(np.float32)
     scores[:, ~ctx.allowed] = -np.inf
     scores[np.arange(len(rows)), rows] = -np.inf   # never recommend the item itself
     idx, sc = _topk(scores, ctx.k)
