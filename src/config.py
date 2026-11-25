@@ -12,6 +12,10 @@ def load_config(path: str = "config.yaml", overrides: list[str] | None = None) -
     return apply_overrides(cfg, overrides or [])
 
 
+# open-ended mappings: new keys are allowed (e.g. a weight for an event type not listed in config.yaml)
+OPEN_MAPS = {"event_weights"}
+
+
 def apply_overrides(cfg: dict, overrides: list[str]) -> dict:
     cfg = copy.deepcopy(cfg)
     for item in overrides:
@@ -19,6 +23,10 @@ def apply_overrides(cfg: dict, overrides: list[str]) -> dict:
         node = cfg
         *path, last = key.strip().split(".")
         for p in path:
-            node = node.setdefault(p, {})
+            if not isinstance(node.get(p), dict):
+                raise KeyError(f"unknown setting '{key}': check the spelling or run `git pull` for new settings")
+            node = node[p]
+        if last not in node and ".".join(path) not in OPEN_MAPS:
+            raise KeyError(f"unknown setting '{key}': check the spelling or run `git pull` for new settings")
         node[last] = yaml.safe_load(raw)
     return cfg

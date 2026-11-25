@@ -151,8 +151,13 @@ def recommend_u2i(data: Data, ctx: Context, cfg: dict, user_ids: np.ndarray,
     cat_codes, _ = pd.factorize(ctx.categories)
     item_cat = sp.csr_matrix((np.ones(len(cat_codes)), (np.arange(len(cat_codes)), cat_codes)))
     R = _last_session_matrix(data.events, uidx, ctx.space, cfg) if c.get("w_recent", 0) > 0 else None
+    # cold users: few events -> the content profile is weak; optional extra signals only for them
+    n_ev = data.events[data.events.user_id.isin(uidx.keys())].groupby("user_id").size()
+    cold = pd.Series(user_ids).map(n_ev).fillna(0).to_numpy() <= c.get("cold_threshold", 3)
+    w_cc, w_cp, w_ct, w_ccat = (c.get(k, 0.0) for k in ("w_cold_coview", "w_cold_pop", "w_cold_trend", "w_cold_catpop"))
+    trend = popularity(data.events, ctx.space, cfg, ctx.now, days=c.get("trend_days", 7)) if w_ct > 0 else None
     cv = None
-    if c.get("w_coview", 0) > 0:
+    if c.get("w_coview", 0) > 0 or (w_cc > 0 and cold.any()):
         cv = coview_rows(data.events, ctx.space, np.arange(len(ctx.space.ids)), ctx.now, c.get("coview_days", 120))
         np.fill_diagonal(cv, 0.0)
 
@@ -163,7 +168,7 @@ def recommend_u2i(data: Data, ctx: Context, cfg: dict, user_ids: np.ndarray,
         score = c["w_content"] * _profile_scores(Wb, ctx.sim) + c["w_pop"] * ctx.pop[None, :]
         if R is not None:    # short-term intent: items like the ones in the user's last session
             score = score + c["w_recent"] * _profile_scores(R[sl], ctx.sim)
-        if cv is not None:   # bonus hybrid: items co-viewed with the user's items
+        if cv is not None and c.get("w_coview", 0) > 0:   # bonus hybrid: items co-viewed with the user's items
             cf = np.asarray(Wb @ cv)
             cf /= np.maximum(cf.max(1, keepdims=True), 1e-9)
             score = score + c["w_coview"] * cf
@@ -171,6 +176,22 @@ def recommend_u2i(data: Data, ctx: Context, cfg: dict, user_ids: np.ndarray,
             share = np.asarray((Wb @ item_cat).todense())
             share /= np.maximum(share.sum(1, keepdims=True), 1e-12)
             score = score + c["w_catpop"] * (share @ item_cat.T.toarray()) * ctx.pop[None, :]
+        cb = cold[sl]
+        if cb.any() and (w_cc or w_cp or w_ct or w_ccat):
+            extra = np.zeros((cb.sum(), score.shape[1]), np.float32)
+            Wc = Wb[np.flatnonzero(cb)]
+            if w_cc > 0:
+                cf = np.asarray(Wc @ cv)
+                extra += w_cc * cf / np.maximum(cf.max(1, keepdims=True), 1e-9)
+            if w_cp > 0:
+                extra += w_cp * ctx.pop[None, :]
+            if w_ct > 0:
+                extra += w_ct * trend[None, :]
+            if w_ccat > 0:
+                share = np.asarray((Wc @ item_cat).todense())
+                share /= np.maximum(share.sum(1, keepdims=True), 1e-12)
+                extra += w_ccat * (share @ item_cat.T.toarray()) * ctx.pop[None, :]
+            score[cb] = score[cb] + extra
         if demo is not None:
             seg_m, seg_rows = demo
             r = seg_rows[sl]

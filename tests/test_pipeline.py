@@ -73,8 +73,12 @@ def test_offline_beats_popularity_only():
 
 
 def test_overrides():
-    cfg = apply_overrides({"a": {"b": 1}}, ["a.b=0.5", "c.d=[1, 2]"])
-    assert cfg == {"a": {"b": 0.5}, "c": {"d": [1, 2]}}
+    cfg = apply_overrides({"a": {"b": 1, "c": None}}, ["a.b=0.5", "a.c=[1, 2]"])
+    assert cfg == {"a": {"b": 0.5, "c": [1, 2]}}
+    for bad in ("a.typo=1", "x.y=1"):     # a typo or a setting from newer code must not be ignored silently
+        with pytest.raises(KeyError):
+            apply_overrides(cfg, [bad])
+    assert apply_overrides({"event_weights": {"view": 1}}, ["event_weights.share=2"])["event_weights"]["share"] == 2
 
 
 def test_error_analysis_tables(setup):
@@ -109,3 +113,13 @@ def test_i2i_options_run(setup):
     _, i2i, _ = run_all(data, c, now, users[:5], targets, K)
     assert i2i.groupby("product_id").size().eq(K).all()
     assert not (i2i.product_id == i2i.similar_id).any()
+
+
+def test_cold_user_options(setup):
+    from src.config import apply_overrides
+    cfg, data, *_ , users, targets = setup
+    now = to_ts(data.meta["as_of"], end_of_day=True)
+    c = apply_overrides(cfg, ["u2i.w_cold_coview=1", "u2i.w_cold_pop=0.3", "u2i.w_cold_trend=0.3",
+                              "u2i.w_cold_catpop=0.5", "u2i.cold_threshold=5"])
+    u2i, _, _ = run_all(data, c, now, np.append(users[:30], 999999), targets[:3], K)
+    assert u2i.groupby("user_id").size().eq(K).all() and u2i.user_id.nunique() == 31
