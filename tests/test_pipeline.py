@@ -78,6 +78,7 @@ def test_overrides():
     for bad in ("a.typo=1", "x.y=1"):     # a typo or a setting from newer code must not be ignored silently
         with pytest.raises(KeyError):
             apply_overrides(cfg, [bad])
+    assert apply_overrides({"event_weights": {"view": 1}}, ["event_weights.share=2"])["event_weights"]["share"] == 2
 
 
 def test_error_analysis_tables(setup):
