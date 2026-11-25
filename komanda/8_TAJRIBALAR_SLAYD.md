@@ -17,7 +17,7 @@
 | Co-view (birga ko'rilgan) i2i ni kuchaytiradi | real: i2i.w_coview 0.5 → 4 (run 37–39) | ✅ i2i 0.137 → 0.172 |
 | Mashhurlik yangi mahsulotlarga yordam beradi | real: i2i.w_pop 0 → 1.2 (run 40–42) | ✅ i2i 0.172 → 0.194 |
 | Foydalanuvchi didi uzoq vaqt saqlanadi | real: half_life 7 / 90 / 365 kun | ✅ 365 eng yaxshi, 7 kun yomon (u2i 0.063) |
-| Barcha event turlari teng muhim | real: event vaznlari hammasi 1 (run 43) | ✅ u2i 0.082 → 0.093, **0.1241 — excellent** |
+| Barcha event turlari teng muhim (+ u2i co-view o'chirildi) | real: run 43, ikki o'zgarish birga | ✅ u2i 0.082 → 0.093, **0.1241 — excellent** (qaysi biri ko'proq ta'sir qilgani alohida tekshirilmagan) |
 | Oxirgi sessiya qiziqishi muhim | offline: u2i.w_recent 0.1–0.5 | ❌ bazadan past (0.1408 → 0.1350…0.1402) |
 | Mashhurlik oynasi, co-view parametrlari | offline: pop_days 7/14/60, w_coview 6/8 | ❌ yutuq yo'q (eng yaxshisi 0.140826 ≈ baza) |
 | Odamlar ko'rgan mahsulotiga qaytadi | offline: u2i.exclude_seen=false | ✅ u2i 0.063 → 0.104 (*boshqa haqiqat bilan*, pastga qarang) |
@@ -37,7 +37,8 @@
 - **Co-view va mashhurlik matndan kuchliroq.** Mahsulot tavsifi qisqa (faqat sarlavha va belgilar), odamlarning xatti-harakati esa ko'proq ma'lumot beradi.
   Shuning uchun gibrid: kontent + co-view + mashhurlik.
 - **Uzoq profil yaxshi, oxirgi sessiya yomon.** Foydalanuvchilarda event kam, bitta sessiya — tasodifiy shovqin; 365 kunlik profil barqarorroq.
-- **Event vaznlari 1/1/1 yaxshiroq.** Xaridlar juda kam; ularga katta vazn bersak, profil bir-ikki mahsulotga "yopishib" qoladi.
+- **Event vaznlari 1/1/1 yaxshiroq (ehtimol).** Xaridlar juda kam; ularga katta vazn bersak, profil bir-ikki mahsulotga "yopishib" qoladi.
+  Run 43 da u2i co-view ham o'chirilgan, shuning uchun bu ikki sabab birga ta'sir qilgan.
 - **Ko'rilgan mahsulotlar.** Marketplace'da odamlar bir mahsulotga qayta-qayta qaytadi. Ammo bu metrika qaytishlarni hisoblaydimi —
   faqat real topshiriq ko'rsatadi (offline'da bu ikki xil "haqiqat" bilan o'lchanadi).
 - **Narx va kategoriya i2i ga yordam beradi.** "O'xshash mahsulot" odatda o'sha kategoriyada va o'xshash narxda bo'ladi; lekin bonus katta bo'lsa,
@@ -69,7 +70,9 @@
 - Keyingi qadam: content_v13_combo natijasi (server ishga tushgach), yangi raundda eng yaxshi config'ni qayta topshirish.
 
 > **Заметка для выступающего.** Когда сервер учителя заработает и `content_v13_combo` будет сдан, впишите в последнюю строку
-> score, u2i и i2i из вывода `--score`. Если результат хуже 0.1241, так и напишите: это тоже результат. Тогда объясните,
-> что метрика не засчитывает возвраты к товарам, и финальным остаётся run 43.
+> score, u2i и i2i из вывода `--score`. Если результат хуже 0.1241, так и напишите: это тоже результат, финальным остаётся run 43.
+> Выводы делайте **по частям**, а не по общему score: «просмотренные товары» меняют только u2i, а четыре настройки i2i — только i2i.
+> u2i ниже 0.0934 → метрика не засчитывает возвраты к товарам; i2i ниже 0.1959 → i2i-настройки не перенеслись с офлайна.
+> Если упали оба, вывод о каждой части неточный — лучше так и сказать (или проверить отдельной сдачей `content_v10_seen`).
 >
 > График для слайда C: по оси X сдачи 37 → 43 (+ v13), по оси Y score, пунктиром порог excellent 0.1239.
