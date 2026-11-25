@@ -123,8 +123,8 @@ def recommend_i2i(data: Data, ctx: Context, cfg: dict, target_ids: np.ndarray) -
             scores[b] = scores[b] + c["w_coview_2hop"] * _coview_2hop(data, ctx, c, rows[b], has_cv)
     if c.get("w_same_cat", 0) > 0 and ctx.categories is not None:
         scores = scores + c["w_same_cat"] * (ctx.categories[rows][:, None] == ctx.categories[None, :])
-    if c.get("w_price", 0) > 0 and ctx.prices is not None:
-        lp = np.log1p(np.nan_to_num(ctx.prices, nan=np.nanmedian(ctx.prices)))
+    if c.get("w_price", 0) > 0 and ctx.prices is not None and np.isfinite(ctx.prices).any():
+        lp = np.log1p(np.nan_to_num(ctx.prices, nan=float(np.nanmedian(ctx.prices))))
         scores = scores + c["w_price"] * np.exp(-np.abs(lp[rows][:, None] - lp[None, :]) / c.get("price_scale", 0.5))
     if c.get("w_pop", 0) > 0:
         scores = scores + c["w_pop"] * ctx.pop[None, :]
