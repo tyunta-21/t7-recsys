@@ -56,6 +56,12 @@ u2i:
   new_items_quota: 1           # guaranteed new items in every list (0 = off)
   w_recent: 0.0                # short-term intent: profile of the user's last session(s), added to the long profile
   recent_sessions: 1
+  cold_threshold: 3            # users with <= this many events count as cold
+  w_cold_coview: 0.0           # (cold only) items co-viewed with their few items
+  w_cold_pop: 0.0              # (cold only) extra global popularity
+  w_cold_trend: 0.0            # (cold only) popularity of the last trend_days days
+  trend_days: 7
+  w_cold_catpop: 0.0           # (cold only) popular items in the categories they touched
   exclude_seen: true           # false = already seen items may be recommended again
   w_seen: 0.0                  # (exclude_seen=false) repeat bonus for seen items, recency-weighted
   max_seen: null               # (exclude_seen=false) at most this many seen items per list (null = no limit)

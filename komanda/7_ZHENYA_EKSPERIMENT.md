@@ -90,3 +90,21 @@ python -m src.evaluate --quiet \
 ```
 Смотри колонку `i2i_ndcg_at_10`. Офлайн i2i завышен (0.32 против 0.196 в реальности), поэтому в сдачу берём только то,
 что даёт заметный выигрыш (score +0.002 и больше). Пришли таблицу Claude — он соберёт лучшую комбинацию и одну команду для сдачи.
+
+## 5. Холодные пользователи (≤ 3 действий): варианты, по умолчанию выключены
+
+| Настройка | Что делает (только для холодных) |
+|---|---|
+| `u2i.cold_threshold=N` | кто считается холодным (по умолчанию ≤ 3 событий) |
+| `u2i.w_cold_coview=X` | товары, которые смотрели вместе с их немногими товарами |
+| `u2i.w_cold_pop=X` | больше общей популярности |
+| `u2i.w_cold_trend=X` | популярное за последние `trend_days` (7) дней |
+| `u2i.w_cold_catpop=X` | популярное в категориях, которые они уже трогали |
+
+Офлайн поверх лучшей комбинации (смотри `score`, `u2i_ndcg_at_10` и `u2i_recall_cold_users`):
+```
+python -m src.evaluate --quiet --set offline.truth_include_seen=true --set u2i.exclude_seen=false \
+  --set i2i.w_coview_2hop=2 --set i2i.w_price=0.3 --set i2i.w_same_cat=0.3 --set i2i.coview_alpha=0.7 \
+  --sweep u2i.w_cold_coview=0.5,1,2 --sweep u2i.w_cold_pop=0.3,0.6 --sweep u2i.w_cold_trend=0.3,0.6 \
+  --sweep u2i.w_cold_catpop=0.5,1 --sweep u2i.cold_threshold=1,5
+```

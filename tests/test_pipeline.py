@@ -113,3 +113,13 @@ def test_i2i_options_run(setup):
     _, i2i, _ = run_all(data, c, now, users[:5], targets, K)
     assert i2i.groupby("product_id").size().eq(K).all()
     assert not (i2i.product_id == i2i.similar_id).any()
+
+
+def test_cold_user_options(setup):
+    from src.config import apply_overrides
+    cfg, data, *_ , users, targets = setup
+    now = to_ts(data.meta["as_of"], end_of_day=True)
+    c = apply_overrides(cfg, ["u2i.w_cold_coview=1", "u2i.w_cold_pop=0.3", "u2i.w_cold_trend=0.3",
+                              "u2i.w_cold_catpop=0.5", "u2i.cold_threshold=5"])
+    u2i, _, _ = run_all(data, c, now, np.append(users[:30], 999999), targets[:3], K)
+    assert u2i.groupby("user_id").size().eq(K).all() and u2i.user_id.nunique() == 31
