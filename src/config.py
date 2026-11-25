@@ -19,6 +19,10 @@ def apply_overrides(cfg: dict, overrides: list[str]) -> dict:
         node = cfg
         *path, last = key.strip().split(".")
         for p in path:
-            node = node.setdefault(p, {})
+            if not isinstance(node.get(p), dict):
+                raise KeyError(f"unknown setting '{key}': check the spelling or run `git pull` for new settings")
+            node = node[p]
+        if last not in node:
+            raise KeyError(f"unknown setting '{key}': check the spelling or run `git pull` for new settings")
         node[last] = yaml.safe_load(raw)
     return cfg

@@ -73,8 +73,11 @@ def test_offline_beats_popularity_only():
 
 
 def test_overrides():
-    cfg = apply_overrides({"a": {"b": 1}}, ["a.b=0.5", "c.d=[1, 2]"])
-    assert cfg == {"a": {"b": 0.5}, "c": {"d": [1, 2]}}
+    cfg = apply_overrides({"a": {"b": 1, "c": None}}, ["a.b=0.5", "a.c=[1, 2]"])
+    assert cfg == {"a": {"b": 0.5, "c": [1, 2]}}
+    for bad in ("a.typo=1", "x.y=1"):     # a typo or a setting from newer code must not be ignored silently
+        with pytest.raises(KeyError):
+            apply_overrides(cfg, [bad])
 
 
 def test_error_analysis_tables(setup):
