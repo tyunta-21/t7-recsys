@@ -1,7 +1,6 @@
 # T7 — Content-based tavsiya tizimi (jamoa «4»)
 
 ![tests](https://github.com/tyunta-21/t7-recsys/actions/workflows/tests.yml/badge.svg)
-![coverage](https://img.shields.io/badge/coverage-58%25-brightgreen)
 ![notebooks](https://github.com/tyunta-21/t7-recsys/actions/workflows/notebooks.yml/badge.svg)
 
 Рекомендации для маркетплейса по содержанию товаров (заголовок, категория, бренд, цвет, пол, материал, цена):
@@ -75,13 +74,10 @@ Cold-start тест: `--set offline.hide_items_frac=0.1` скрывает ист
 
 ## Команда
 
-| Участник | Роль | Выполненная работа |
+| Участник | Роль | Зона ответственности |
 |---|---|---|
 | Хафизулло | ML Engineer | Создание репозитория и board, разработка модели, подбор весов, постановка задач (лучший run 43 — 0.1241, excellent), code review, подготовка презентации к защите |
 | Азиз | Data Engineer | Аудит данных, офлайн-валидация, тестирование cold-start, сравнение методов векторизации, подготовка презентации к защите |
 | Абдуллох | Аналитик | Анализ графиков аудита, анализ примеров i2i-рекомендаций |
 | Озода | MLOps | Настройка автоматизированных тестов через GitHub Actions, подготовка README |
 | Асад | QA Engineer | Проверка чистой установки (QA_CHECKLIST), подготовка глоссария терминов (GLOSSARY) |
-
-
-
