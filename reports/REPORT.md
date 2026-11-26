@@ -110,6 +110,15 @@ Run 43: score 0.1241 (baseline 0.0716 dan +73 %), status excellent. Sozlamalar `
 
 ## 7. Xatolar tahlili: model qayerda zaif
 
+![Xatolar tarix](figures/xatolar_tarix.png)
+![Xatolar kategoriya](figures/xatolar_kategoriya.png)
+
+1. Yangi foydalanuvchilar. Tarixi yo'q foydalanuvchilarda NDCG 0.0086, tarixi 51+ bo'lganlarda 0.072 (8 baravar farq). Sabab: profil bo'sh, content-based model hech narsaga tayana olmaydi. Ular 8.7% → ularga segment bo'yicha mashhur mahsulotlarni ko'proq berish mumkin.
+2. Tarix ko'paysa sifat oshadi. NDCG 1–3 ta harakatda 0.021, 11–50 da 0.069. Foydalanuvchilarning 84% da tarix 11+ bo'lgani uchun umumiy natija yaxshi.
+3. Yangi mahsulotlar. i2i NDCG yangilarda 0.287, eskilarida 0.329. Sabab: yangi mahsulotda ko-view yo'q, faqat sarlavha va belgilar bor. Ular 17% → sarlavhaga ko'proq vazn berish mumkin.
+4. Eng zaif kategoriya: noutbuk (NDCG 0.279, eng yaxshisi kosmetika 0.415). i2i_worst.csv: model ko'pincha bir xil brendni beradi, odamlar esa boshqa brendlarni solishtiradi → brend vaznini kamaytirish mumkin.
+
+
 > TODO (Analitik, issue #15). Ma'lumot: `python -m src.error_analysis` → `reports/error_analysis/*.csv`.
 > 1–2 grafik (`reports/figures/xatolar_*.png`) va 3–4 xulosa: tarixi kam foydalanuvchilar, yangi va eski mahsulotlar,
 > eng zaif kategoriyalar, `i2i_worst.csv` dagi 2–3 misol. Har bir xulosaga bitta yaxshilash g'oyasi.
