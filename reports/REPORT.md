@@ -22,6 +22,15 @@ Bir xil sarlavha mahsulotlar dublikat ekanini o'zi tasdiqlamaydi. Rang 4.9%, mat
 
 Normalizatsiya sinovida `O‘zbekiston` → `o'zbekiston` va `Қора кўйлак` → `qora ko'ylak`. Keshdagi sarlavhalar kichik harfga o'tkazish va chekka bo'shliqlarni olishdan keyin normalizatsiya bilan bir xil chiqdi. Brend, rang, material, jins va kategoriyada normalizatsiya birlashtiradigan yozilish guruhlari topilmadi.
 
+![Kategoriyalar](figures/kategoriyalar.png)
+![Eventlar](figures/eventlar.png)
+
+**Xulosalar (Analitik):**
+
+1. Kategoriyalar bo'yicha mahsulotlar deyarli teng taqsimlangan: eng kattasi soat (465 ta), eng kichigi aksessuar (371 ta), farq atigi 1,25 baravar.
+2. Eventlar keskin nomutanosib: 520 252 ta ko'rishga atigi 13 931 ta xarid to'g'ri keladi (~37 baravar kam), qo'shishdan xaridga o'tishda ham yo'qotish ~3,4 baravar.
+3. Narx kategoriyalar orasida juda farq qiladi: median narx noutbukda 6 782 000, aksessuarda 92 000 so'm (~74 baravar), shuning uchun narx o'xshashligi faqat kategoriya ichida ma'noli.
+
 ## 2. Vektorlash usullari solishtirmasi
 
 Barcha variantlar 2-raund keshi, 2026-10-19–2026-11-01 offline oynasi va bir xil seed bilan hisoblandi. Kontent variantlarida i2i co-view va mashhurlik hamda u2i co-view o'chirildi. u2i mashhurligi va yangi mahsulot kvotasi barcha variantlarda saqlandi.
