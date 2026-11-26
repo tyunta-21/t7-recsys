@@ -6,3 +6,4 @@ data/cache/
 *.parquet
 *.pkl
 .venv/
+.DS_Store

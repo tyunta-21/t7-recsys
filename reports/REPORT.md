@@ -22,6 +22,15 @@ Bir xil sarlavha mahsulotlar dublikat ekanini o'zi tasdiqlamaydi. Rang 4.9%, mat
 
 Normalizatsiya sinovida `O‘zbekiston` → `o'zbekiston` va `Қора кўйлак` → `qora ko'ylak`. Keshdagi sarlavhalar kichik harfga o'tkazish va chekka bo'shliqlarni olishdan keyin normalizatsiya bilan bir xil chiqdi. Brend, rang, material, jins va kategoriyada normalizatsiya birlashtiradigan yozilish guruhlari topilmadi.
 
+![Kategoriyalar](figures/kategoriyalar.png)
+![Eventlar](figures/eventlar.png)
+
+**Xulosalar (Analitik):**
+
+1. Kategoriyalar bo'yicha mahsulotlar deyarli teng taqsimlangan: eng kattasi soat (465 ta), eng kichigi aksessuar (371 ta), farq atigi 1,25 baravar.
+2. Eventlar keskin nomutanosib: 520 252 ta ko'rishga atigi 13 931 ta xarid to'g'ri keladi (~37 baravar kam), qo'shishdan xaridga o'tishda ham yo'qotish ~3,4 baravar.
+3. Narx kategoriyalar orasida juda farq qiladi: median narx noutbukda 6 782 000, aksessuarda 92 000 so'm (~74 baravar), shuning uchun narx o'xshashligi faqat kategoriya ichida ma'noli.
+
 ## 2. Vektorlash usullari solishtirmasi
 
 Barcha variantlar 2-raund keshi, 2026-10-19–2026-11-01 offline oynasi va bir xil seed bilan hisoblandi. Kontent variantlarida i2i co-view va mashhurlik hamda u2i co-view o'chirildi. u2i mashhurligi va yangi mahsulot kvotasi barcha variantlarda saqlandi.
@@ -85,7 +94,13 @@ Offline oyna 2026-10-19–2026-11-01. Train tarixiga ega mahsulotlarning 10 foiz
 ## 5. i2i namunalari (5 ta mahsulot)
 | Mahsulot | O'xshash top-5 | Izoh |
 |---|---|---|
-| TODO | | |
+| sport soat Brand39 pushti (755k) | Brand30 pushti 765k; Brand34 ko'k 1 152k; Brand28 pushti 655k; Brand39 pushti 807k; Brand37 jigarrang 1 060k | Kategoriya to'g'ri. Eng yaqin mahsulot (bir xil brend va rang, narx +7%) faqat 4-o'rinda; 2- va 5-o'rinlarda boshqa rang va narx 53% va 40% yuqori. |
+| zamonaviy ko'ylak Brand10 qizil (138k) | Brand10 kulrang 134k; Brand10 yashil 199k; Brand10 oq 80k; Brand10 yashil 151k; Brand02 qizil 84k | Kategoriya va brend to'g'ri (5 tadan 4 tasi Brand10), lekin rang mos emas: Brand10 qizil faqat 8–9-o'rinda. Narx 42% arzondan 44% qimmatgacha. |
+| yangi smartfon Brand03 (2 090k) | Brand03 3 855k; Brand03 oq 4 968k; Brand03 oq 2 608k; Brand03 3 092k; Brand03 ko'k 2 382k | Kategoriya va brend to'g'ri, lekin narx farqi katta: 1- va 2-o'rinda +84% va +138%. Narxi eng yaqin mahsulotlar (2 382k, 2 086k) 5–6-o'rinda. Smartfon narxi 771k dan 8 899k gacha, shuning uchun xato sezilarli. |
+| qulay idish Brand07 qizil (238k) | Brand07 qora 205k; Brand06 qizil 199k; Brand07 qora 146k; Brand07 qizil 424k; Brand07 qizil 209k | Top-5 yaxshi: hammasi idish, brend yoki rang mos. Xato 8-o'rinda: klassik choyshab Brand07 qizil — boshqa kategoriya, brend va rang mos kelgani uchun tushgan bo'lishi mumkin. 4-o'rinda narx +78%. |
+| premium parfyum Brand32 yashil (500k) | Brand32 yashil 348k; Brand32 yashil 304k; Brand32 oq 761k; Brand28 yashil 430k; Brand25 ko'k 494k | Kategoriya to'g'ri. 1- va 2-o'rinda bir xil sarlavha, faqat narx farq qiladi: ehtimol dublikat (auditda 1 139 takroriy sarlavha guruhi). 3-o'rinda narx +52%. 9–10-o'rinda rangsiz va boshqa brend (Brand27, Brand34). |
+
+Narxlar ming so'mda (k). Umumiy xulosa: kategoriya deyarli hamma joyda to'g'ri (top-10 da bitta istisno), asosiy zaiflik — rang va narx mosligi.
 
 ## 6. Xulosa va yakuniy run
 Yakuniy model: matn (TF-IDF so'z + char n-gram) va struktura (kategoriya, brend, rang, jins, material, narx segmenti) vektorlari,
@@ -95,9 +110,16 @@ Run 43: score 0.1241 (baseline 0.0716 dan +73 %), status excellent. Sozlamalar `
 
 ## 7. Xatolar tahlili: model qayerda zaif
 
-> TODO (Analitik, issue #15). Ma'lumot: `python -m src.error_analysis` → `reports/error_analysis/*.csv`.
-> 1–2 grafik (`reports/figures/xatolar_*.png`) va 3–4 xulosa: tarixi kam foydalanuvchilar, yangi va eski mahsulotlar,
-> eng zaif kategoriyalar, `i2i_worst.csv` dagi 2–3 misol. Har bir xulosaga bitta yaxshilash g'oyasi.
+![Xatolar tarix](figures/xatolar_tarix.png)
+![Xatolar kategoriya](figures/xatolar_kategoriya.png)
+
+1. Yangi foydalanuvchilar. Tarixi yo'q foydalanuvchilarda NDCG 0.0086, tarixi 51+ bo'lganlarda 0.072 (8 baravar farq). Sabab: profil bo'sh, content-based model hech narsaga tayana olmaydi. Ular 8.7% → ularga segment bo'yicha mashhur mahsulotlarni ko'proq berish mumkin.
+2. Tarix ko'paysa sifat oshadi. NDCG 1–3 ta harakatda 0.021, 11–50 da 0.069. Foydalanuvchilarning 84% da tarix 11+ bo'lgani uchun umumiy natija yaxshi.
+3. Yangi mahsulotlar. i2i NDCG yangilarda 0.287, eskilarida 0.329. Sabab: yangi mahsulotda ko-view yo'q, faqat sarlavha va belgilar bor. Ular 17% → sarlavhaga ko'proq vazn berish mumkin.
+4. Eng zaif kategoriya: noutbuk (NDCG 0.279, eng yaxshisi kosmetika 0.415). i2i_worst.csv: model ko'pincha bir xil brendni beradi, odamlar esa boshqa brendlarni solishtiradi → brend vaznini kamaytirish mumkin.
+
+
+5. Yangi mahsulotlarda mashhurlik aralashadi. i2i_worst.csv: uchta yangi mahsulotda (shim, noutbuk, quloqchin) top-3 ga bir xil "kundalik soat Brand34 ko'k" tushgan, ya'ni boshqa kategoriyadagi soat. Sabab: yangi mahsulotda tarix yo'q va mashhurlik signali ustun keladi → yangi mahsulotlar uchun kategoriya filtrini qattiqroq qilish mumkin.
 
 ## 8. Takrorlanuvchanlik
 
