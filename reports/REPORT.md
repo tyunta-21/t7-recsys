@@ -31,6 +31,16 @@ Normalizatsiya sinovida `O‘zbekiston` → `o'zbekiston` va `Қора кўйл�
 2. Eventlar keskin nomutanosib: 520 252 ta ko'rishga atigi 13 931 ta xarid to'g'ri keladi (~37 baravar kam), qo'shishdan xaridga o'tishda ham yo'qotish ~3,4 baravar.
 3. Narx kategoriyalar orasida juda farq qiladi: median narx noutbukda 6 782 000, aksessuarda 92 000 so'm (~74 baravar), shuning uchun narx o'xshashligi faqat kategoriya ichida ma'noli.
 
+### Auditni qayta bajarish
+
+Repo ildizida `requirements.txt` dagi paketlarni o'rnating. Jamoa tasdiqlagan keshni `data/cache/` ga joylang va `meta.json` orqali raund hamda `as_of` sanasini tekshiring. Real audit uchun `T7_SOURCE` o'zgaruvchisi o'rnatilmagan bo'lishi kerak.
+
+```sh
+python -m jupyter nbconvert --to notebook --execute notebooks/data_engineer.ipynb --output-dir data/cache --output data_engineer_executed.ipynb --ExecutePreprocessor.timeout=1800
+```
+
+Bloknot audit CSV'larini `reports/audit/` ga yozadi. Cold-start va vektorlash jadvallari bajarilgan bloknotda chiqadi. Bajarilgan bloknot hamda xom kesh lokal saqlanadi.
+
 ## 2. Vektorlash usullari solishtirmasi
 
 Barcha variantlar 2-raund keshi, 2026-10-19–2026-11-01 offline oynasi va bir xil seed bilan hisoblandi. Kontent variantlarida i2i co-view va mashhurlik hamda u2i co-view o'chirildi. u2i mashhurligi va yangi mahsulot kvotasi barcha variantlarda saqlandi.
