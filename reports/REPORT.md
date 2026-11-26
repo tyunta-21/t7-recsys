@@ -3,25 +3,42 @@
 Jamoa: `4` · Yakuniy run_id: **43** (raund 2) · score: **0.1241** — status **excellent** (chegara 0.1239)
 
 ## 1. Katalog audit
-<!-- sql/01_audit_catalog.sql, sql/02_audit_events.sql natijalari -->
-| Ko'rsatkich | Qiymat |
-|---|---|
-| Mahsulotlar / yangi (test_items.is_new) | TODO |
-| Brendsiz / rangsiz | TODO |
-| Kategoriyalar / brendlar / ranglar | TODO |
-| Test foydalanuvchilar: 0 / 1-3 / 4+ event | TODO |
 
-Matn tozalash: o'/g' apostroflari birxillashtirildi, registr, kirill → lotin (`src/text.py`). Misollar: TODO.
+Manba — jamoa yuklagan 2-raund keshi (`as_of=2026-11-01`). Tafsilotlar `reports/audit/` papkasida.
+
+| Ko'rsatkich | Qiymat |
+|---|---:|
+| Katalog mahsulotlari / foydalanuvchilar | 6 258 / 11 627 |
+| i2i test mahsulotlari / yangi | 647 / 247 (38.2%) |
+| Katalogda event tarixi yo'q | 252 |
+| Kategoriyalar / brendlar / ranglar | 15 / 40 / 9 |
+| Brendsiz / rangsiz / materialsiz | 0 / 304 / 917 |
+| Narxi bo'sh yoki 0 dan kichik yoki teng | 0 |
+| Takroriy sarlavhalar / shu guruhlardagi mahsulotlar | 1 139 / 2 482 |
+| Test foydalanuvchilari — 0 / 1–3 / 4+ event | 0 / 88 / 4 556 |
+| View / add_to_cart / purchase | 520 252 / 46 678 / 13 931 |
+
+Bir xil sarlavha mahsulotlar dublikat ekanini o'zi tasdiqlamaydi. Rang 4.9%, material 14.7% mahsulotda bo'sh. Cold foydalanuvchilar (uchtagacha event) test ro'yxatining 1.9 foizini tashkil etadi. Eventlarning 89.6 foizi ko'rish.
+
+Normalizatsiya sinovida `O‘zbekiston` → `o'zbekiston` va `Қора кўйлак` → `qora ko'ylak`. Keshdagi sarlavhalar kichik harfga o'tkazish va chekka bo'shliqlarni olishdan keyin normalizatsiya bilan bir xil chiqdi. Brend, rang, material, jins va kategoriyada normalizatsiya birlashtiradigan yozilish guruhlari topilmadi.
 
 ## 2. Vektorlash usullari solishtirmasi
-| Variant | i2i NDCG@10 | u2i NDCG@10 | score (offline) |
-|---|---|---|---|
-| TF-IDF so'z | TODO | | |
-| BM25 so'z | TODO | | |
-| TF-IDF so'z + char n-gram | TODO | | |
-| Strukturaviy | TODO | | |
-| Aralash (matn 0.4 / struktura 0.6, config) | TODO | | |
-| + co-view gibrid | TODO | | |
+
+Barcha variantlar 2-raund keshi, 2026-10-19–2026-11-01 offline oynasi va bir xil seed bilan hisoblandi. Kontent variantlarida i2i co-view va mashhurlik hamda u2i co-view o'chirildi. u2i mashhurligi va yangi mahsulot kvotasi barcha variantlarda saqlandi.
+
+| Variant | i2i NDCG@10 | u2i NDCG@10 | Offline score |
+|---|---:|---:|---:|
+| TF-IDF so'z | 0.17364 | 0.05667 | 0.09177 |
+| BM25 so'z | 0.17116 | 0.05732 | 0.09148 |
+| TF-IDF char n-gram | 0.18311 | 0.05927 | 0.09642 |
+| TF-IDF so'z + char n-gram | 0.18926 | 0.06115 | 0.09958 |
+| Strukturaviy | 0.19853 | 0.05924 | 0.10103 |
+| Aralash matn + struktura | 0.21104 | 0.06321 | 0.10756 |
+| Yakuniy konfiguratsiya | 0.32185 | 0.06321 | 0.14080 |
+
+- Kontent variantlari orasida matn + struktura eng yuqori u2i (0.06321) va i2i (0.21104) NDCG@10 berdi.
+- Faqat strukturaviy belgilar i2i'da matn variantlaridan yuqori natija berdi, u2i'da esa so'z + char modeli yuqoriroq.
+- Yakuniy konfiguratsiya i2i co-view va mashhurlik signallari bilan i2i NDCG@10 ni 0.32185 gacha oshirdi. u2i natijasi 0.06321 bo'lib qoldi.
 
 ## 3. Offline vs leaderboard
 
@@ -51,9 +68,19 @@ Xulosalar:
 - Kunlik limit (10) sababli parametrlar avval offline `--sweep` bilan saralandi, keyin faqat eng yaxshilari topshirildi.
 
 ## 4. Cold-start strategiyasi va natijasi
-- Cold foydalanuvchilar: segment (jins) mashhurligi va umumiy mashhurlik.
-- Yangi mahsulotlar: kategoriya o'rtacha mashhurligi × koeffitsient, top-10 da kvota.
-- Test (`offline.hide_items_frac=0.1`): u2i_recall_new_items = TODO.
+
+Cold foydalanuvchilar uchun model segment (jins) va umumiy mashhurlikdan foydalanadi. Yangi mahsulotlar uchun kategoriya bo'yicha mashhurlik bahosi va u2i top-10 kvotasi ishlatiladi.
+
+Offline oyna 2026-10-19–2026-11-01. Train tarixiga ega mahsulotlarning 10 foizi tasodifiy tanlanib, train eventlari yashirildi. Ikki variantda seed, ajratilgan davr va boshqa parametrlar bir xil. Yangi mahsulot Recall@10 metrikasi train tarixisiz, yangi deb belgilangan yoki tajribada tarixi yashirilgan mahsulotlarni qamrab oladi.
+
+| Kvota | Offline score | u2i NDCG@10 | Yangi mahsulot Recall@10 | Cold user Recall@10 | Tavsiyalarda yangi mahsulot ulushi |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 0.12787 | 0.05728 | 0.00059 | 0.01470 | 0.07% |
+| 1 | 0.12960 | 0.05976 | 0.04606 | 0.01238 | 10.01% |
+
+- Bitta yangi mahsulot kvotasi yangi mahsulotlar Recall@10 ko'rsatkichini 0.06% dan 4.61% gacha oshirdi.
+- Umumiy offline ball 0.12787 dan 0.12960 gacha ko'tarildi.
+- Cold foydalanuvchilar Recall@10 ko'rsatkichi 1.47% dan 1.24% gacha tushdi. Kvotaning ta'sirini ushbu segmentda alohida kuzatish kerak.
 
 ## 5. i2i namunalari (5 ta mahsulot)
 | Mahsulot | O'xshash top-5 | Izoh |
