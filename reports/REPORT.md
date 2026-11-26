@@ -94,7 +94,13 @@ Offline oyna 2026-10-19–2026-11-01. Train tarixiga ega mahsulotlarning 10 foiz
 ## 5. i2i namunalari (5 ta mahsulot)
 | Mahsulot | O'xshash top-5 | Izoh |
 |---|---|---|
-| TODO | | |
+| sport soat Brand39 pushti (755k) | Brand30 pushti 765k; Brand34 ko'k 1 152k; Brand28 pushti 655k; Brand39 pushti 807k; Brand37 jigarrang 1 060k | Kategoriya to'g'ri. Eng yaqin mahsulot (bir xil brend va rang, narx +7%) faqat 4-o'rinda; 2- va 5-o'rinlarda boshqa rang va narx 53% va 40% yuqori. |
+| zamonaviy ko'ylak Brand10 qizil (138k) | Brand10 kulrang 134k; Brand10 yashil 199k; Brand10 oq 80k; Brand10 yashil 151k; Brand02 qizil 84k | Kategoriya va brend to'g'ri (5 tadan 4 tasi Brand10), lekin rang mos emas: Brand10 qizil faqat 8–9-o'rinda. Narx 42% arzondan 44% qimmatgacha. |
+| yangi smartfon Brand03 (2 090k) | Brand03 3 855k; Brand03 oq 4 968k; Brand03 oq 2 608k; Brand03 3 092k; Brand03 ko'k 2 382k | Kategoriya va brend to'g'ri, lekin narx farqi katta: 1- va 2-o'rinda +84% va +138%. Narxi eng yaqin mahsulotlar (2 382k, 2 086k) 5–6-o'rinda. Smartfon narxi 771k dan 8 899k gacha, shuning uchun xato sezilarli. |
+| qulay idish Brand07 qizil (238k) | Brand07 qora 205k; Brand06 qizil 199k; Brand07 qora 146k; Brand07 qizil 424k; Brand07 qizil 209k | Top-5 yaxshi: hammasi idish, brend yoki rang mos. Xato 8-o'rinda: klassik choyshab Brand07 qizil — boshqa kategoriya, brend va rang mos kelgani uchun tushgan bo'lishi mumkin. 4-o'rinda narx +78%. |
+| premium parfyum Brand32 yashil (500k) | Brand32 yashil 348k; Brand32 yashil 304k; Brand32 oq 761k; Brand28 yashil 430k; Brand25 ko'k 494k | Kategoriya to'g'ri. 1- va 2-o'rinda bir xil sarlavha, faqat narx farq qiladi: ehtimol dublikat (auditda 1 139 takroriy sarlavha guruhi). 3-o'rinda narx +52%. 9–10-o'rinda rangsiz va boshqa brend (Brand27, Brand34). |
+
+Narxlar ming so'mda (k). Umumiy xulosa: kategoriya deyarli hamma joyda to'g'ri (top-10 da bitta istisno), asosiy zaiflik — rang va narx mosligi.
 
 ## 6. Xulosa va yakuniy run
 Yakuniy model: matn (TF-IDF so'z + char n-gram) va struktura (kategoriya, brend, rang, jins, material, narx segmenti) vektorlari,
