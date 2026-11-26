@@ -119,9 +119,7 @@ Run 43: score 0.1241 (baseline 0.0716 dan +73 %), status excellent. Sozlamalar `
 4. Eng zaif kategoriya: noutbuk (NDCG 0.279, eng yaxshisi kosmetika 0.415). i2i_worst.csv: model ko'pincha bir xil brendni beradi, odamlar esa boshqa brendlarni solishtiradi → brend vaznini kamaytirish mumkin.
 
 
-> TODO (Analitik, issue #15). Ma'lumot: `python -m src.error_analysis` → `reports/error_analysis/*.csv`.
-> 1–2 grafik (`reports/figures/xatolar_*.png`) va 3–4 xulosa: tarixi kam foydalanuvchilar, yangi va eski mahsulotlar,
-> eng zaif kategoriyalar, `i2i_worst.csv` dagi 2–3 misol. Har bir xulosaga bitta yaxshilash g'oyasi.
+5. Yangi mahsulotlarda mashhurlik aralashadi. i2i_worst.csv: uchta yangi mahsulotda (shim, noutbuk, quloqchin) top-3 ga bir xil "kundalik soat Brand34 ko'k" tushgan, ya'ni boshqa kategoriyadagi soat. Sabab: yangi mahsulotda tarix yo'q va mashhurlik signali ustun keladi → yangi mahsulotlar uchun kategoriya filtrini qattiqroq qilish mumkin.
 
 ## 8. Takrorlanuvchanlik
 
