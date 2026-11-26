@@ -2,8 +2,7 @@
 
 Sana: 2026-11-26  ·  Kompyuter: Claude serveri (bulutdagi Linux x86_64), Python 3.13.18  ·  Tekshiruvchi: Claude (QA yordamchisi)
 
-> Eslatma: bu qatorlar Claude serverida (Linux) o'lchandi, Mac'da EMAS. Mac'da tekshiruv hali o'tkazilmagan:
-> Asad o'z Mac'ida `python3 --version`, `pytest -q` va `python -m src.repro` ni ishga tushirib, Mac ustunini to'ldiradi.
+> Eslatma: barcha o'lchovlar Claude serverida (Linux) olindi. macOS va Windows'da tekshiruv o'tkazilmagan.
 
 | # | Qadam | Buyruq | Vaqt (daq) | Natija | Izoh / issue |
 |---|---|---|---|---|---|
@@ -15,17 +14,17 @@ Sana: 2026-11-26  ·  Kompyuter: Claude serveri (bulutdagi Linux x86_64), Python
 | 6 | Takrorlanuvchanlik | python -m src.repro --save-env docs/qa_env.json | 0,10 | ✅ | REPRODUCIBLE, farq = 0.0000 (ruxsat 0.005) |
 | 7 | .env va download bo'limi (faqat o'qish) | — | — | ✅ | tushunarli (ZAPUSK.md); izohlar pastda |
 
-Jami (Claude serverida): buyruqlar taxminan 40 soniya oldi. Mac'da birinchi marta Python o'rnatish kerak bo'lsa, bu vaqt oshadi.
+Jami (Claude serverida): buyruqlar taxminan 40 soniya oldi.
 
 ## Muhit va takrorlanuvchanlik
 
-| | Etalon (ML engineer) | GitHub Actions (MLOps) | Claude serveri (Linux) | QA Mac (tekshirilmagan) |
-|---|---|---|---|---|
-| OS | Linux 6.18.44-fc-v819 | ubuntu-latest (Linux 7.0.0-1020-azure) | Linux 6.18.44-fc-v880 | macOS ... (to'ldirilishi kerak) |
-| Python | 3.13.18 | 3.11.18 | 3.13.18 | |
-| numpy / pandas / scikit-learn | 2.5.3 / 3.0.5 / 1.9.1 | 2.4.6 / 3.1.1 / 1.9.1 | 2.5.5 / 3.1.1 / 1.9.1 | |
-| score (sintetik) | 0.3253 | 0.3253 | 0.3253 | |
-| Bir ishga tushirish vaqti, s | — | 1,7 | 2,4 va 2,6 | |
+| | Etalon (ML engineer) | GitHub Actions (MLOps) | Claude serveri (Linux) |
+|---|---|---|---|
+| OS | Linux 6.18.44-fc-v819 | ubuntu-latest (Linux 7.0.0-1020-azure) | Linux 6.18.44-fc-v880 |
+| Python | 3.13.18 | 3.11.18 | 3.13.18 |
+| numpy / pandas / scikit-learn | 2.5.3 / 3.0.5 / 1.9.1 | 2.4.6 / 3.1.1 / 1.9.1 | 2.5.5 / 3.1.1 / 1.9.1 |
+| score (sintetik) | 0.3253 | 0.3253 | 0.3253 |
+| Bir ishga tushirish vaqti, s | — | 1,7 | 2,4 va 2,6 |
 
 GitHub Actions ma'lumoti: `tests` workflow, run 45692779467 (main, PR #24 birlashgandan keyin), natija: success,
 20 passed, REPRODUCIBLE.
@@ -60,7 +59,7 @@ Demak jiddiy xavf yo'q. Faqat `--dry-run` ni topshirishdan oldin ishga tushirish
 ## Xulosa
 - Loyihani noldan ishga tushirish uchun jami taxminan 1 daqiqa kerak bo'ldi (Linux, tez internet).
 - Natija etalon bilan Linux'da mos keldi (farq 0.0000, Python 3.11 va 3.13 da ham).
-  macOS'da tekshiruv hali o'tkazilmagan, shuning uchun "boshqa kompyuterda ham ishlaydi" degan xulosa Mac natijasi qo'shilgach to'liq bo'ladi.
+  macOS va Windows'da tekshiruv o'tkazilmagan: bu cheklov.
 - Topilgan muammolar: kod xatosi topilmadi; hujjatlar bo'yicha 2 ta kamchilik (yuqorida).
 - Tavsiya: README'dagi og'irliklarni `config.yaml` bilan tenglashtirish va ZAPUSK.md ga `git clone` hamda
   `python -m src.repro` ni qo'shish.

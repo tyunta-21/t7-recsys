@@ -86,4 +86,4 @@ Run 43: score 0.1241 (baseline 0.0716 dan +73 %), status excellent. Sozlamalar `
 | Bir ishga tushirish, s | n/a | 1.7 | 2.4 / 2.6 |
 
 Natija: ikki ishga tushirish bir xil, etalondan farq 0.0000, javob `REPRODUCIBLE`. Python 3.11 va 3.13 hamda numpy/pandas
-versiyalari turlicha bo'lsa ham score bir xil chiqdi. macOS'da tekshiruv hali o'tkazilmagan, natijasi QA tomonidan qo'shiladi.
+versiyalari turlicha bo'lsa ham score bir xil chiqdi. macOS va Windows'da tekshiruv o'tkazilmagan.
