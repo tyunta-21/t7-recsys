@@ -83,3 +83,16 @@ Cold-start тест: `--set offline.hide_items_frac=0.1` скрывает ист
 | Абдуллох | Аналитик | Анализ графиков аудита, анализ примеров i2i-рекомендаций |
 | Озода | MLOps | Настройка автоматизированных тестов через GitHub Actions, подготовка README |
 | Асад | QA Engineer | Проверка чистой установки (QA_CHECKLIST), подготовка глоссария терминов (GLOSSARY) |
+
+## Dashboard
+
+Lokal dashboard, faqat jamoa kompyuterida ishlaydi (Streamlit Cloud ga joylamang):
+
+```
+pip install -r requirements.txt -r requirements-app.txt
+streamlit run app/dashboard.py
+```
+
+Brauzerda http://localhost:8501 oching: Foydalanuvchi, Mahsulot va Statistika sahifalari.
+
+![Dashboard](reports/figures/dashboard.png)
