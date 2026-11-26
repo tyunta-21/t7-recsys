@@ -74,6 +74,16 @@ Run 43: score 0.1241 (baseline 0.0716 dan +73 %), status excellent. Sozlamalar `
 
 ## 8. Takrorlanuvchanlik
 
-> TODO (QA, issue #13; MLOps, issue #7). `python -m src.repro`: sintetik ma'lumotda ikki marta ishga tushirish,
-> natija mos keladimi, `reports/repro_reference.json` bilan farq, muhit (Python va kutubxonalar versiyasi), vaqt.
-> GitHub Actions dagi natija va QA kompyuteridagi natijani taqqoslash jadvali.
+`python -m src.repro` sintetik ma'lumotda modelni ikki marta hisoblaydi va `reports/repro_reference.json` bilan solishtiradi
+(ruxsat etilgan farq 0.005). To'liq jadval: `docs/QA_CHECKLIST.md`, muhit: `docs/qa_env.json`.
+
+| | Etalon (ML engineer) | GitHub Actions | Claude serveri (Linux) |
+|---|---|---|---|
+| OS | Linux 6.18.44 | ubuntu-latest | Linux 6.18.44 |
+| Python | 3.13.18 | 3.11.18 | 3.13.18 |
+| numpy / pandas / scikit-learn | 2.5.3 / 3.0.5 / 1.9.1 | 2.4.6 / 3.1.1 / 1.9.1 | 2.5.5 / 3.1.1 / 1.9.1 |
+| score (sintetik) | 0.3253 | 0.3253 | 0.3253 |
+| Bir ishga tushirish, s | n/a | 1.7 | 2.4 / 2.6 |
+
+Natija: ikki ishga tushirish bir xil, etalondan farq 0.0000, javob `REPRODUCIBLE`. Python 3.11 va 3.13 hamda numpy/pandas
+versiyalari turlicha bo'lsa ham score bir xil chiqdi. macOS va Windows'da tekshiruv o'tkazilmagan.
