@@ -33,13 +33,13 @@ i2i:
   w_pop: 1.2                   # popularity mixed into similar items (real: 0 -> 0.172, 0.3 -> 0.186, 0.6 -> 0.193, 1.2 -> 0.194)
   w_pop_new: 1.0               # extra popularity for new targets (no co-view history)
   coview_days: 120
-  coview_alpha: 0.5            # 0.5 = cosine; >0.5 favours popular candidates, <0.5 punishes them
+  coview_alpha: 0.7            # run 46 (was 0.5); 0.5 = cosine; >0.5 favours popular candidates, <0.5 punishes them
   coview_half_life: null       # days; recent sessions count more (null = all equal)
-  w_coview_2hop: 0.0           # co-view borrowed from the nearest content neighbours (for new targets)
+  w_coview_2hop: 2.0           # run 46 (was 0); co-view borrowed from the nearest content neighbours (for new targets)
   n_neighbors: 10
   coview_2hop_new_only: true   # false = also for old targets
-  w_same_cat: 0.0              # bonus for the same category
-  w_price: 0.0                 # bonus for a similar price (log scale)
+  w_same_cat: 0.3              # run 46 (was 0); bonus for the same category
+  w_price: 0.3                 # run 46 (was 0); bonus for a similar price (log scale)
   price_scale: 0.5
 
 u2i:

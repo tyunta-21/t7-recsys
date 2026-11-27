@@ -1,6 +1,6 @@
 # T7 — Content-based tavsiya tizimi: hisobot
 
-Jamoa: `4` · Yakuniy run_id: **43** (raund 2) · score: **0.1241** — status **excellent** (chegara 0.1239)
+Jamoa: `4` · Yakuniy run_id: **46** (raund 2) · score: **0.1292** — status **excellent** (chegara 0.1239)
 
 ## 1. Katalog audit
 
@@ -73,7 +73,10 @@ Har bir topshiriqda bitta-ikkita parametr o'zgartirildi; u2i va i2i alohida baho
 | 40 | u2i half-life 30 → 7 kun; i2i mashhurlik 0.3 | 0.0630 | 0.1860 | 0.0999 | below_pass |
 | 41 | u2i half-life 90 kun; i2i mashhurlik 0.6 | 0.0817 | 0.1925 | 0.1150 | pass |
 | 42 | u2i half-life 365 kun; i2i mashhurlik 1.2 | 0.0822 | 0.1936 | 0.1156 | pass |
-| **43** | **profil uchun barcha event og'irligi = 1; u2i co-view o'chirildi** | **0.0934** | **0.1959** | **0.1241** | **excellent** |
+| 43 | profil uchun barcha event og'irligi = 1; u2i co-view o'chirildi | 0.0934 | 0.1959 | 0.1241 | excellent |
+| 44 | run 43 + u2i ko'rilgan mahsulotlarni qaytarish (`exclude_seen=false`) | 0.0329 | 0.1959 | 0.0818 | below_pass |
+| 45 | run 44 + i2i: 2-hop 2, narx 0.3, kategoriya 0.3, alpha 0.7 | 0.0329 | 0.2128 | 0.0869 | below_pass |
+| **46** | **run 43 + faqat i2i sozlamalari (run 45 dagi)** | **0.0934** | **0.2128** | **0.1292** | **excellent** |
 
 Xulosalar:
 - **Offline baholash leaderboard bilan to'liq mos emas.** Dastlab offline i2i (0.22) real natijadan (0.137) ancha yuqori edi:
@@ -84,6 +87,10 @@ Xulosalar:
 - **i2i:** co-view gibridi va mashhurlik eng katta o'sishni berdi (0.137 → 0.196); yangi mahsulotlar uchun faqat kontent + mashhurlik.
 - **u2i:** foydalanuvchining butun tarixi muhim (qisqa xotira yomonlashtirdi), xarid va savat ko'rishdan kuchliroq og'irlik
   olmasligi kerak — ehtimol, sotib olingan mahsulot turiga qiziqish xaridan keyin pasayadi.
+- **Score = 0.7·u2i + 0.3·i2i** (run 43–46 bo'yicha tekshirildi), shuning uchun u2i dagi o'zgarish uch baravar og'irroq.
+- **Ko'rilgan mahsulotlarni qaytarish u2i ni buzdi** (0.0934 → 0.0329): offline'da "qaytishlar bilan" haqiqat 0.104 ko'rsatgan edi,
+  lekin real metrika qaytishlarni hisoblamaydi. Offline haqiqat tanlovi xulosani teskari qilishi mumkin.
+- **i2i sozlamalari offline'dan real'ga o'tdi** (0.1959 → 0.2128): narx, kategoriya, qo'shnilar co-view'i va alpha 0.7.
 - Kunlik limit (10) sababli parametrlar avval offline `--sweep` bilan saralandi, keyin faqat eng yaxshilari topshirildi.
 
 ## 4. Cold-start strategiyasi va natijasi
@@ -115,7 +122,8 @@ Narxlar ming so'mda (k). Umumiy xulosa: kategoriya deyarli hamma joyda to'g'ri (
 ## 6. Xulosa va yakuniy run
 Yakuniy model: matn (TF-IDF so'z + char n-gram) va struktura (kategoriya, brend, rang, jins, material, narx segmenti) vektorlari,
 i2i da co-view gibridi va mashhurlik, u2i da butun tarix bo'yicha profil + mashhurlik + yangi mahsulotlar kvotasi.
-Run 43: score 0.1241 (baseline 0.0716 dan +73 %), status excellent. Sozlamalar `config.yaml` da, qayta ishga tushirish:
+Run 46: score 0.1292 (baseline 0.0716 dan +80 %), status excellent (u2i 0.0934, i2i 0.2128).
+u2i run 43 dagidek; i2i ga narx (0.3), kategoriya (0.3), qo'shnilar co-view'i (2-hop 2) va `coview_alpha` 0.7 qo'shildi. Sozlamalar `config.yaml` da, qayta ishga tushirish:
 `python -m src.recommend --run-name <nom> --score`.
 
 ## 7. Xatolar tahlili: model qayerda zaif
