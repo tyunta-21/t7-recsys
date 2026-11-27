@@ -20,8 +20,8 @@
 | Barcha event turlari teng muhim (+ u2i co-view o'chirildi) | real: run 43, ikki o'zgarish birga | ✅ u2i 0.082 → 0.093, **0.1241 — excellent** (qaysi biri ko'proq ta'sir qilgani alohida tekshirilmagan) |
 | Oxirgi sessiya qiziqishi muhim | offline: u2i.w_recent 0.1–0.5 | ❌ bazadan past (0.1408 → 0.1350…0.1402) |
 | Mashhurlik oynasi, co-view parametrlari | offline: pop_days 7/14/60, w_coview 6/8 | ❌ yutuq yo'q (eng yaxshisi 0.140826 ≈ baza) |
-| Odamlar ko'rgan mahsulotiga qaytadi | offline: u2i.exclude_seen=false | ✅ u2i 0.063 → 0.104 (*boshqa haqiqat bilan*, pastga qarang) |
-| i2i: narx, kategoriya, qo'shnilar co-view'i | offline, bittadan | ✅ narx 0.3: 0.1437; kategoriya 0.3: 0.1430; 2-hop 2: 0.1426; alpha 0.7: 0.1413 |
+| Odamlar ko'rgan mahsulotiga qaytadi | offline: u2i.exclude_seen=false; real: run 44 | offline ✅ 0.063 → 0.104 (*boshqa haqiqat bilan*), **real ❌ u2i 0.0934 → 0.0329** |
+| i2i: narx, kategoriya, qo'shnilar co-view'i | offline, bittadan; real: run 45, 46 | ✅ narx 0.3: 0.1437; kategoriya 0.3: 0.1430; 2-hop 2: 0.1426; alpha 0.7: 0.1413; **real i2i 0.1959 → 0.2128** |
 | i2i: yangi sessiyalar og'irroq, mashhurlarga jarima | offline: half_life 30, alpha 0.3–0.4 | ❌ bazadan past (0.1391, 0.1396) |
 | Narx bonusi qanchalik katta bo'lsa yaxshi | offline: w_price 0.5 / 0.8 | ❌ 0.3 dan yomon |
 | Sovuq foydalanuvchilarga alohida signal | offline: cold co-view / pop / trend / kategoriya | ➖ +0.00005, shovqin darajasida |
@@ -59,20 +59,20 @@
 | Baseline (o'qituvchi) | — | 0.0716 | — | — | — |
 | Run 37 (birinchi gibrid) | — | 0.0900 | 0.0699 | 0.1368 | |
 | Run 39 | — | 0.1055 | 0.0770 | 0.1719 | pass |
-| **Run 43 (hozirgi config)** | 0.1408 | **0.1241** | 0.0934 | 0.1959 | **excellent** (chegara 0.1239) |
-| content_v13_combo: ko'rilganlar + i2i (2-hop 2, narx 0.3, kategoriya 0.3, alpha 0.7) | 0.1743* | ___ | ___ | ___ | ___ |
+| Run 43 | 0.1408 | 0.1241 | 0.0934 | 0.1959 | excellent (chegara 0.1239) |
+| Run 45: content_v13_combo: ko'rilganlar + i2i (2-hop 2, narx 0.3, kategoriya 0.3, alpha 0.7) | 0.1743* | 0.0869 | 0.0329 | 0.2128 | below_pass |
+| **Run 46: run 43 + faqat i2i sozlamalari (hozirgi config)** | — | **0.1292** | 0.0934 | **0.2128** | **excellent** |
 
 \* offline: `truth_include_seen=true` bilan; i2i offline 0.322 → 0.337.
 
 **Xulosa (2–3 qator):**
-- Content-based model + co-view + mashhurlik bilan **excellent** darajaga chiqdik (0.0716 → 0.1241, baseline'dan 1.73 baravar).
+- Content-based model + co-view + mashhurlik bilan **excellent** darajaga chiqdik (0.0716 → 0.1292, baseline'dan 1.80 baravar).
 - Har bir o'zgarish avval offline'da, keyin real topshiriqda tekshirildi; ishlamagan g'oyalar ham hujjatlashtirildi.
-- Keyingi qadam: content_v13_combo natijasi (server ishga tushgach), yangi raundda eng yaxshi config'ni qayta topshirish.
+- Ko'rilgan mahsulotlarni qaytarish real metrikada yomonlashtirdi (u2i 0.093 → 0.033), i2i sozlamalari esa ishladi (0.196 → 0.213).
+- Keyingi qadam: yangi raundda eng yaxshi config'ni (run 46) qayta topshirish.
 
-> **Заметка для выступающего.** Когда сервер учителя заработает и `content_v13_combo` будет сдан, впишите в последнюю строку
-> score, u2i и i2i из вывода `--score`. Если результат хуже 0.1241, так и напишите: это тоже результат, финальным остаётся run 43.
-> Выводы делайте **по частям**, а не по общему score: «просмотренные товары» меняют только u2i, а четыре настройки i2i — только i2i.
-> u2i ниже 0.0934 → метрика не засчитывает возвраты к товарам; i2i ниже 0.1959 → i2i-настройки не перенеслись с офлайна.
-> Если упали оба, вывод о каждой части неточный — лучше так и сказать (или проверить отдельной сдачей `content_v10_seen`).
+> **Заметка для выступающего.** Сдачи 27.11 (run 44–46) показали по частям: «просмотренные товары» обвалили u2i
+> (0.0934 → 0.0329, метрика не засчитывает возвраты), а четыре настройки i2i подняли i2i (0.1959 → 0.2128).
+> Поэтому финальный run 46 = run 43 + только i2i-настройки. Score = 0.7·u2i + 0.3·i2i, прогноз 0.129 совпал с реальностью.
 >
-> График для слайда C: по оси X сдачи 37 → 43 (+ v13), по оси Y score, пунктиром порог excellent 0.1239.
+> График для слайда C: по оси X сдачи 37 → 46, по оси Y score, пунктиром порог excellent 0.1239.

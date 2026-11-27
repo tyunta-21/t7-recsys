@@ -133,6 +133,9 @@ def recommend_i2i(data: Data, ctx: Context, cfg: dict, target_ids: np.ndarray) -
         scores[new_t] = scores[new_t] + c["w_pop_new"] * ctx.pop[None, :]
     scores = scores.astype(np.float32)
     scores[:, ~ctx.allowed] = -np.inf
+    # duplicated product rows: keep only the row the id maps to, so a product never repeats in the list
+    canon = np.fromiter((ctx.space.index[p] == i for i, p in enumerate(ctx.space.ids)), bool, len(ctx.space.ids))
+    scores[:, ~canon] = -np.inf
     scores[np.arange(len(rows)), rows] = -np.inf   # never recommend the item itself
     idx, sc = _topk(scores, ctx.k)
     return _to_frame(target_ids, idx, sc, ctx.space, "product_id", "similar_id")
