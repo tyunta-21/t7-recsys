@@ -25,6 +25,7 @@ services:
     depends_on: [mlflow]
     environment:
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"   # Trigger works on a fresh install
       AIRFLOW__API__WORKERS: "1"                # small laptops: Docker often gets only ~4 GB RAM
       AIRFLOW__CORE__PARALLELISM: "2"
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"   # local demo: no login screen
