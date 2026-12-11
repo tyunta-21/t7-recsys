@@ -50,6 +50,23 @@ MLflow va Airflow uning ustiga qo'shilgan, kodni o'zgartirmasdan ham ishlatish m
    Shunda `ml.model_runs`, `ml.recs_u2i`, `ml.recs_i2i` bitta `run_id` bilan yoziladi va bu `run_id`
    MLflow'da `db_run_id` tegi sifatida ko'rinadi.
 
+## Sinov natijasi (2026-12-11, raund 51, Windows, 8 GB RAM)
+
+DAG `t7_recsys` ishga tushirildi, `write=false` (bazaga yozilmadi, kvota sarflanmadi).
+
+| Qadam | Holat | Natija |
+|---|---|---|
+| check_db | ✅ | `t7_student`, raund 51, 7 035 tovar, 783 957 hodisa, kvota 0/10 |
+| download | ✅ | ma'lumotlar `data/cache/` ga yuklandi (as_of 2026-12-20) |
+| offline_eval | ✅ | score **0.1506**, u2i nDCG@10 0.0685, i2i nDCG@10 0.3422 |
+| build | ✅ | 5 038 foydalanuvchi, 625 tovar, k=10, 28 s, yangi tovarlar ulushi 0.100, format xatosi 0 |
+| write_gate → write_run | ⏭ | `write=false` bo'lgani uchun o'tkazib yuborildi |
+
+MLflow'da ikkita run paydo bo'ldi: `offline_eval` va `airflow_v7` (75 ta parametr, `round_id=51` tegi).
+
+Agar `download` qadami `return code -9` bilan to'xtasa, Docker'ga xotira yetmagan:
+Docker Desktop → Settings → Resources'da xotirani oshiring yoki boshqa dasturlarni yoping.
+
 ## Docker'siz (faqat MLflow)
 
 ```
