@@ -12,6 +12,7 @@
 Оценка через `eval.score_run(run_id)`, не больше 10 раз в день (`eval.my_quota`).
 
 Пошаговая инструкция для Mac: [ZAPUSK.md](ZAPUSK.md). Распределение ролей: [JAMOA.md](JAMOA.md).
+MLflow + Airflow (Docker, одна команда): [docs/MLOPS.md](docs/MLOPS.md).
 
 ## Команды
 

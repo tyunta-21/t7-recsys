@@ -4,6 +4,7 @@
     python -m src.recommend --run-name content_v1               # write ml.recs_u2i + ml.recs_i2i
     python -m src.recommend --run-name content_v1 --score       # also eval.score_run (10 a day!)
     python -m src.recommend --run-name demo --source synthetic --dry-run
+    python -m src.recommend --run-name content_v1 --dry-run --mlflow   # also log to MLflow (src/tracking.py)
 
 Build at home, send later:
     python -m src.recommend --run-name v2 --dry-run --save-csv out/v2
@@ -23,6 +24,7 @@ import pandas as pd
 from .config import load_config
 from .data import k_from, load_db, make_synthetic, to_ts
 from .models import run_all
+from .tracking import mlflow_run
 
 
 def validate(u2i: pd.DataFrame, i2i: pd.DataFrame, users, targets, new_items: set, k: int) -> list[str]:
@@ -57,7 +59,7 @@ def _git_commit() -> str:
 
 
 def write_run(cfg: dict, run_name: str, u2i: pd.DataFrame, i2i: pd.DataFrame, meta: dict,
-              params: dict, score: bool) -> int:
+              params: dict, score: bool, scores: dict | None = None) -> int:
     from psycopg2.extras import Json, execute_values
 
     from .data import connect
@@ -89,6 +91,11 @@ def write_run(cfg: dict, run_name: str, u2i: pd.DataFrame, i2i: pd.DataFrame, me
                 cur.execute("SELECT * FROM eval.score_run(%s)", (run_id,))
                 for metric, value, info in cur.fetchall():
                     print(f"  {metric:28s} {value if value is not None else '':<12} {info or ''}")
+                    if scores is not None and value is not None:
+                        try:
+                            scores[str(metric)] = float(value)
+                        except (TypeError, ValueError):
+                            pass
                 cur.execute("SELECT used_today, daily_quota, left_today FROM eval.my_quota")
                 q = cur.fetchone()
                 if q:
@@ -99,7 +106,7 @@ def write_run(cfg: dict, run_name: str, u2i: pd.DataFrame, i2i: pd.DataFrame, me
         conn.close()
 
 
-def submit_csv(cfg: dict, a) -> int | None:
+def submit_csv(cfg: dict, a, run=None) -> int | None:
     d = Path(a.from_csv)
     u2i = pd.read_csv(d / "user_recommendations.csv")
     i2i = pd.read_csv(d / "similar_items.csv")
@@ -118,7 +125,12 @@ def submit_csv(cfg: dict, a) -> int | None:
     if a.dry_run:
         print("dry run: nothing written")
         return None
-    return write_run(cfg, a.run_name, u2i, i2i, info["meta"], info["params"], a.score)
+    scores = {}
+    run_id = write_run(cfg, a.run_name, u2i, i2i, info["meta"], info["params"], a.score, scores)
+    if run is not None:
+        run.tags({"db_run_id": run_id})
+        run.metrics(dict(db_run_id=run_id, **{f"score.{k}": v for k, v in scores.items()}))
+    return run_id
 
 
 def main(argv=None):
@@ -131,11 +143,19 @@ def main(argv=None):
     ap.add_argument("--score", action="store_true", help="call eval.score_run after writing")
     ap.add_argument("--save-csv", default=None, help="also save both tables to this folder")
     ap.add_argument("--from-csv", default=None, help="skip building: write tables saved earlier with --save-csv")
+    ap.add_argument("--mlflow", action="store_true", help="log params, metrics and run_id to MLflow")
     a = ap.parse_args(argv)
 
     cfg = load_config(a.config, a.set)
-    if a.from_csv:
-        return submit_csv(cfg, a)
+    with mlflow_run(a.run_name, a.mlflow) as run:
+        run.tags({"entry": "recommend", "source": a.source, "dry_run": a.dry_run, "git_commit": _git_commit(),
+                  "overrides": " ".join(a.set) or None, "from_csv": a.from_csv})
+        if a.from_csv:
+            return submit_csv(cfg, a, run)
+        return _build_and_write(cfg, a, run)
+
+
+def _build_and_write(cfg: dict, a, run):
     t0 = time.time()
     data = make_synthetic() if a.source == "synthetic" else load_db(cfg, verbose=True)
     k = k_from(data, cfg)
@@ -154,6 +174,11 @@ def main(argv=None):
     print(f"new items share in u2i: {u2i.product_id.isin(new_items).mean():.3f}")
     meta = dict(data.meta, train_from=str(data.events.event_ts.min().date()) if len(data.events) else None)
     params = {k_: cfg[k_] for k_ in ("text", "struct", "item_vector", "i2i", "u2i")}
+    run.params(dict(params, k=k, model_version=cfg.get("model_version"), event_weights=cfg.get("event_weights")))
+    run.tags({"round_id": meta.get("round_id"), "as_of": meta.get("as_of")})
+    run.metrics(dict(build_seconds=time.time() - t0, n_test_users=len(users), n_test_items=len(targets),
+                     u2i_rows=len(u2i), i2i_rows=len(i2i), new_items_share=float(u2i.product_id.isin(new_items).mean()),
+                     format_problems=len(problems)))
 
     if a.save_csv:
         d = Path(a.save_csv); d.mkdir(parents=True, exist_ok=True)
@@ -162,12 +187,17 @@ def main(argv=None):
         (d / "meta.json").write_text(json.dumps(dict(run_name=a.run_name, overrides=a.set, meta=meta, params=params,
                                                      new_items=sorted(new_items)), default=str))
         print(f"saved to {d}/")
+        run.artifact(d / "meta.json")
     if a.dry_run or a.source == "synthetic":
         print("dry run: nothing written")
         return None
     if problems:
         raise SystemExit("fix the problems above before writing a run")
-    return write_run(cfg, a.run_name, u2i, i2i, meta, params, a.score)
+    scores = {}
+    run_id = write_run(cfg, a.run_name, u2i, i2i, meta, params, a.score, scores)
+    run.tags({"db_run_id": run_id})
+    run.metrics(dict(db_run_id=run_id, **{f"score.{k_}": v for k_, v in scores.items()}))
+    return run_id
 
 
 if __name__ == "__main__":

@@ -1,0 +1,69 @@
+# MLflow + Airflow (T7)
+
+Loyiha avvalgidek bitta buyruq bilan ishlaydi (`python -m src.recommend --run-name ...`).
+MLflow va Airflow uning ustiga qo'shilgan, kodni o'zgartirmasdan ham ishlatish mumkin.
+
+| Qism | Nima qiladi | Qayerda |
+|---|---|---|
+| MLflow | har bir `recommend` va `evaluate` ishga tushishining parametrlari (`config.yaml`), metrikalari (offline score, nDCG, recall, `eval.score_run` natijasi) va bazadagi `run_id` ni saqlaydi | `src/tracking.py`, http://localhost:5000 |
+| Airflow | zanjirni ketma-ket ishga tushiradi: `check_db → download → offline_eval → build → write_gate → write_run` | `airflow/dags/t7_recsys.py`, http://localhost:8080 |
+
+## Boshqa noutbukda ko'rsatish (Windows yoki Mac)
+
+1. **Docker Desktop** o'rnating va ishga tushiring: https://www.docker.com/products/docker-desktop/
+2. **Tailscale** o'rnating va mentor bergan auth-key bilan ulang (o'z akkaunt bilan kirmang):
+   `tailscale up --auth-key=<mentor bergan kalit>`
+   Tekshirish: `Test-NetConnection 100.80.7.3 -Port 5434` → `TcpTestSucceeded : True` (Mac: `nc -zv 100.80.7.3 5434`).
+3. Kodni oling:
+   ```
+   git clone https://github.com/tyunta-21/t7-recsys.git
+   cd t7-recsys
+   git switch feat/mlflow-airflow     # merge bo'lgandan keyin: main
+   ```
+4. `.env.example` ni `.env` ga nusxalang va to'ldiring. Uydan ulanganda manzil `100.80.7.3`, port `5434`:
+   ```
+   PGHOST=100.80.7.3
+   PGPORT=5434
+   PGDATABASE=ml_t7_recsys_cb
+   PGUSER=t7_student
+   PGPASSWORD=<mentor bergan parol>
+   ```
+   `.env` hech qachon commit qilinmaydi (`.gitignore` da bor).
+5. Ishga tushiring (repo ildizidan):
+   ```
+   docker compose -f airflow/docker-compose.yaml up -d --build
+   ```
+   Birinchi marta 5-10 daqiqa oladi. Docker'ga kamida 4 GB xotira kerak (8 GB'li noutbukda ishladi:
+   MLflow ~0.4 GB, Airflow ~1 GB, pipeline ~0.5 GB). Keyin:
+   - MLflow: http://localhost:5000 → `t7-recsys` experiment
+   - Airflow: http://localhost:8080 (login so'ramaydi, faqat lokal demo uchun) → `t7_recsys` DAG
+
+## Demo ssenariysi
+
+1. Airflow'da `t7_recsys` → **Trigger** (parametrlar bilan). Standart holatda `write=false`:
+   bazaga hech narsa yozilmaydi va kvota sarflanmaydi.
+2. Graph ko'rinishida vazifalar yashil bo'lishini ko'rsating, `build` logida
+   `round ..., k=10: ... test users` va `dry run: nothing written` chiqadi.
+3. MLflow'da ikkita yangi run paydo bo'ladi: `offline_eval` (offline score, nDCG, recall) va
+   `airflow_v7` (parametrlar, `new_items_share`, `build_seconds`). Ikki run'ni tanlab **Compare** qiling.
+4. Haqiqiy topshirish kerak bo'lsa: `write=true` (va kerak bo'lsa `score=true`, kuniga 10 marta).
+   Shunda `ml.model_runs`, `ml.recs_u2i`, `ml.recs_i2i` bitta `run_id` bilan yoziladi va bu `run_id`
+   MLflow'da `db_run_id` tegi sifatida ko'rinadi.
+
+## Docker'siz (faqat MLflow)
+
+```
+pip install -r requirements.txt mlflow
+mlflow server --port 5000                       # alohida oynada
+python -m src.evaluate --mlflow
+python -m src.recommend --run-name v7 --dry-run --mlflow
+```
+Server manzili `MLFLOW_TRACKING_URI` orqali o'zgartiriladi (standart: http://localhost:5000).
+Server ishlamasa yoki `mlflow` o'rnatilmagan bo'lsa, `--mlflow` shunchaki o'chadi va run odatdagidek davom etadi.
+
+## To'xtatish
+
+```
+docker compose -f airflow/docker-compose.yaml down        # ma'lumotlar saqlanib qoladi
+docker compose -f airflow/docker-compose.yaml down -v     # MLflow tarixini ham o'chiradi
+```

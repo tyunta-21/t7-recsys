@@ -1,0 +1,41 @@
+# MLflow + Airflow for T7, one command (run from the repo root):
+#   docker compose -f airflow/docker-compose.yaml up -d --build
+# MLflow UI:  http://localhost:5000      Airflow UI: http://localhost:8080 (no login, local demo only)
+# The DB password comes from ../.env (never committed). Tailscale must be connected on the host.
+name: t7-mlops
+
+services:
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.18.1
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts --serve-artifacts --workers 1
+      --allowed-hosts "localhost,localhost:*,127.0.0.1,127.0.0.1:*,mlflow,mlflow:*"
+    environment:
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"   # no GenAI job workers: saves ~1.5 GB RAM
+    ports: ["5000:5000"]
+    volumes: [mlflow-data:/mlflow]
+    restart: unless-stopped
+
+  airflow:
+    build: {context: .., dockerfile: airflow/Dockerfile}
+    command: standalone                       # scheduler + API server + dag processor in one container
+    ports: ["8080:8080"]
+    depends_on: [mlflow]
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__API__WORKERS: "1"                # small laptops: Docker often gets only ~4 GB RAM
+      AIRFLOW__CORE__PARALLELISM: "2"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"   # local demo: no login screen
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/t7/airflow/dags
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      PYTHONPATH: /opt/t7
+    volumes:
+      - ..:/opt/t7                            # the repo: code, config.yaml, .env, data/cache
+      - airflow-home:/opt/airflow
+    restart: unless-stopped
+
+volumes:
+  mlflow-data:
+  airflow-home:
