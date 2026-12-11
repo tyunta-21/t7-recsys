@@ -20,6 +20,7 @@ from dataclasses import replace
 from .config import apply_overrides, load_config
 from .data import Data, k_from, load_db, make_synthetic, to_ts
 from .models import run_all
+from .tracking import mlflow_run
 
 
 # ------------------------------------------------------------------ metrics
@@ -163,6 +164,7 @@ def main(argv=None):
                     help="one parameter at a time from the base config, e.g. u2i.w_pop=0.1,1")
     ap.add_argument("--quiet", action="store_true", help="only the final table")
     ap.add_argument("--out", default="reports/offline_results.csv")
+    ap.add_argument("--mlflow", action="store_true", help="log every variant as an MLflow run")
     a = ap.parse_args(argv)
 
     cfg = load_config(a.config, a.set)
@@ -173,11 +175,27 @@ def main(argv=None):
     if a.sweep:   # base config first, then each value of each parameter alone
         runs = [[]] + [[f"{g.split('=')[0]}={v}"] for g in a.sweep for v in g.split("=", 1)[1].split(",")]
     rows = []
-    for ov in runs:
-        print("==", " ".join(a.set + ov) or "config.yaml")
-        res = offline_eval(data, apply_overrides(cfg, ov), verbose=not a.quiet)
-        rows.append(dict(ts=datetime.now().isoformat(timespec="seconds"), source=a.source,
-                         overrides=" ".join(a.set + ov), **res))
+    with mlflow_run("offline_eval", a.mlflow) as run:
+        run.tags({"entry": "evaluate", "source": a.source, "as_of": data.meta.get("as_of"),
+                  "round_id": data.meta.get("round_id"), "variants": len(runs)})
+        for ov in runs:
+            name = " ".join(a.set + ov) or "config.yaml"
+            print("==", name)
+            vcfg = apply_overrides(cfg, ov)
+            res = offline_eval(data, vcfg, verbose=not a.quiet)
+            rows.append(dict(ts=datetime.now().isoformat(timespec="seconds"), source=a.source,
+                             overrides=" ".join(a.set + ov), **res))
+            if len(runs) == 1:
+                run.params({k: vcfg[k] for k in ("text", "struct", "item_vector", "i2i", "u2i", "offline")})
+                run.metrics(res)
+            else:
+                with run.child(name[:250]) as child:
+                    child.params({k: vcfg[k] for k in ("text", "struct", "item_vector", "i2i", "u2i", "offline")})
+                    child.metrics(res)
+        if len(runs) > 1 and rows:
+            best = max(rows, key=lambda r: r.get("score", float("-inf")))
+            run.tags({"best_overrides": best["overrides"] or "(base config)"})
+            run.metrics({f"best.{k}": v for k, v in best.items()})
     out = Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
     df = pd.DataFrame(rows)
     df.to_csv(out, mode="a", header=not out.exists(), index=False)

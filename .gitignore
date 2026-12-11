@@ -7,3 +7,6 @@ data/cache/
 *.pkl
 .venv/
 .DS_Store
+out/
+mlruns/
+mlflow.db
