@@ -84,3 +84,12 @@ Server ishlamasa yoki `mlflow` o'rnatilmagan bo'lsa, `--mlflow` shunchaki o'chad
 docker compose -f airflow/docker-compose.yaml down        # ma'lumotlar saqlanib qoladi
 docker compose -f airflow/docker-compose.yaml down -v     # MLflow tarixini ham o'chiradi
 ```
+
+## Rasmiy run (2026-12-14, raund 123)
+
+Yangi ma'lumot yuklandi (8 142 tovar, 1 110 603 hodisa), `offline_eval` va `mlflow_v7` MLflow'da.
+`python -m src.recommend --run-name mlflow_v7 --mlflow --score` → run_id **290**:
+score **0.1233** (baseline 0.0680, +81%), u2i nDCG 0.087, i2i nDCG 0.208, coverage 1.0, status **excellent**.
+Shu raunddagi etalon yechim: 0.1008 (pass).
+
+Noutbuklar: `notebooks/02_model.ipynb` (model), `03_evaluation.ipynb` (baholash), `04_submission.ipynb` (yozish/score).
