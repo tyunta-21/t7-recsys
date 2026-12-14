@@ -34,3 +34,17 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker build -t t7-recsys .
       - run: docker run --rm t7-recsys
+
+  airflow-dag:                   # Airflow DAG yuklanadimi, qadamlar tartibi to'g'rimi (tests/test_dag.py)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"           # airflow/Dockerfile bilan bir xil
+          cache: pip
+      - name: Airflow 3.4.0 (airflow/Dockerfile bilan bir xil versiya)
+        run: >
+          pip install "apache-airflow==3.4.0" pytest
+          -c https://raw.githubusercontent.com/apache/airflow/constraints-3.4.0/constraints-3.11.txt
+      - run: pytest -q tests/test_dag.py   # faqat tuzilma: baza, MLflow, bash buyruqlari ishlamaydi
