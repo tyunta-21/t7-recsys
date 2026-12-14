@@ -3,6 +3,10 @@
 Without mlflow installed, or when the server cannot be reached, every call is a no-op and the run
 goes on as before: tracking must never break a submission.
 
+Strict mode, MLFLOW_STRICT=1 (set by airflow/docker-compose.yaml): with --mlflow, a missing mlflow
+or an unreachable server raises instead, so the Airflow task fails, retries and alerts rather than
+silently losing the logs. Has no effect without --mlflow.
+
     pip install mlflow                       # or use the server from airflow/docker-compose.yaml
     python -m src.recommend --run-name v7 --dry-run --mlflow
     python -m src.evaluate --mlflow
@@ -76,6 +80,20 @@ class _Run:
             yield self
 
 
+class MlflowUnavailable(RuntimeError):
+    """Raised in strict mode (MLFLOW_STRICT=1) when tracking was asked for but cannot work."""
+
+
+def strict() -> bool:
+    return os.getenv("MLFLOW_STRICT", "").strip().lower() in ("1", "true", "yes")
+
+
+def _off(reason: str):
+    if strict():
+        raise MlflowUnavailable(f"mlflow: {reason} and MLFLOW_STRICT=1, stopping")
+    print(f"mlflow: {reason}, tracking is off")
+
+
 def _reachable(uri: str) -> bool:
     if not uri.startswith("http"):
         return True                                  # file / sqlite store
@@ -96,12 +114,12 @@ def mlflow_run(run_name: str, enabled: bool, experiment: str = EXPERIMENT):
     try:
         import mlflow
     except ImportError:
-        print("mlflow: not installed (pip install mlflow), tracking is off")
+        _off("not installed (pip install mlflow)")
         yield _Run()
         return
     uri = os.getenv("MLFLOW_TRACKING_URI", DEFAULT_URI)
     if not _reachable(uri):
-        print(f"mlflow: server {uri} is not reachable, tracking is off")
+        _off(f"server {uri} is not reachable")
         yield _Run()
         return
     mlflow.set_tracking_uri(uri)

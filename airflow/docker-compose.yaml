@@ -31,6 +31,7 @@ services:
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"   # local demo: no login screen
       AIRFLOW__CORE__DAGS_FOLDER: /opt/t7/airflow/dags
       MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_STRICT: "1"                      # MLflow down -> the task fails (and alerts), logs are not lost
       PYTHONPATH: /opt/t7
     volumes:
       - ..:/opt/t7                            # the repo: code, config.yaml, .env, data/cache
