@@ -21,6 +21,13 @@ nothing changes: a plain top-level run, as before.
 What a run keeps as files (artifacts), so any launch can be opened later and checked:
 config.yaml (the config actually used, after --set overrides), and for recommend the submitted tables in
 submission/ (user_recommendations.csv, similar_items.csv, meta.json); for evaluate offline_results.csv.
+
+Model Registry, the "best recipe on the shelf" (src.evaluate --mlflow, off with --no-register): the winning
+config of the launch is saved as model/config.yaml + model/metrics.json and registered as a new version of
+the registered model "t7-recsys". If its offline score beats the version with alias "champion" (or there is
+none yet), the alias moves to it. `models:/t7-recsys@champion` then always points at the best config so far.
+Scores of different rounds (round_id) are different exams, so the version keeps round_id as a tag to check.
+A registry problem only prints a message: it never fails the run, even with MLFLOW_STRICT=1.
 """
 from __future__ import annotations
 
@@ -32,6 +39,9 @@ from pathlib import Path
 
 DEFAULT_URI = "http://localhost:5000"
 EXPERIMENT = "t7-recsys"
+MODEL_NAME = "t7-recsys"
+CHAMPION = "champion"
+METRIC = "score"
 
 
 def flatten(d: dict, prefix: str = "") -> dict:
@@ -98,14 +108,27 @@ class _Run:
 
     def config(self, cfg: dict, name: str = "config.yaml"):
         """Save the config this run actually used (overrides applied) as config.yaml."""
-        import yaml
-        plain = json.loads(json.dumps(cfg, default=str))   # numpy / Path values -> plain YAML
-        self._write_and_log(name, lambda p: p.write_text(
-            yaml.safe_dump(plain, sort_keys=False, allow_unicode=True), encoding="utf-8"))
+        self._write_and_log(name, lambda p: _dump_yaml(cfg, p))
 
     def table(self, df, name: str, folder: str | None = None):
         """Save a DataFrame as a CSV artifact."""
         self._write_and_log(name, lambda p: df.to_csv(p, index=False), folder)
+
+    def register(self, cfg: dict, metrics: dict, tags: dict | None = None,
+                 name: str = MODEL_NAME, metric: str = METRIC) -> dict | None:
+        """Register cfg as a new model version; move the champion alias to it if metrics[metric] is better.
+        Returns {"version", "score", "champion", "previous"} or None when off / failed."""
+        if not self.on:
+            return None
+        try:
+            score = float(metrics[metric])
+            self._write_and_log("config.yaml", lambda p: _dump_yaml(cfg, p), "model")
+            self._write_and_log("metrics.json", lambda p: p.write_text(json.dumps(
+                {k: v for k, v in metrics.items() if isinstance(v, (int, float, str))}, indent=2)), "model")
+            return _promote(self.mlflow, score, tags or {}, name, metric)
+        except Exception as e:  # noqa: BLE001  the shelf is a bonus, never fatal
+            print(f"mlflow: model version not registered ({e})")
+            return None
 
     @contextmanager
     def child(self, name: str):
@@ -114,6 +137,42 @@ class _Run:
             return
         with self.mlflow.start_run(run_name=name, nested=True):
             yield self
+
+
+def _dump_yaml(cfg: dict, path: Path):
+    import yaml
+    plain = json.loads(json.dumps(cfg, default=str))   # numpy / Path values -> plain YAML
+    path.write_text(yaml.safe_dump(plain, sort_keys=False, allow_unicode=True), encoding="utf-8")
+
+
+def _promote(mlflow, score: float, tags: dict, name: str, metric: str) -> dict:
+    """New version from this run's model/ folder; champion alias goes to the better score."""
+    client = mlflow.tracking.MlflowClient()
+    run = mlflow.active_run()
+    try:
+        client.get_registered_model(name)
+    except Exception:  # noqa: BLE001  first time: create the shelf
+        client.create_registered_model(name, description="Best config.yaml by offline score (src.evaluate)")
+    vtags = {metric: str(score), **{k: str(v) for k, v in tags.items() if v is not None}}
+    mv = client.create_model_version(name, source=f"{run.info.artifact_uri}/model",
+                                     run_id=run.info.run_id, tags=vtags)
+    prev = None
+    try:
+        prev = client.get_model_version_by_alias(name, CHAMPION)
+    except Exception:  # noqa: BLE001  no champion yet
+        pass
+    prev_score = float(prev.tags.get(metric, "-inf")) if prev is not None else float("-inf")
+    won = score > prev_score
+    if won:
+        client.set_registered_model_alias(name, CHAMPION, mv.version)
+    res = {"version": str(mv.version), "score": score, "champion": won,
+           "previous": None if prev is None else {"version": str(prev.version), "score": prev_score,
+                                                  "round_id": prev.tags.get("round_id")}}
+    was = "none" if prev is None else f"v{prev.version} ({metric} {prev_score:.4f})"
+    print(f"mlflow: registered {name} v{mv.version} ({metric} {score:.4f}); champion was {was}"
+          f" -> {'NEW CHAMPION' if won else 'champion stays'}")
+    mlflow.set_tags({"model_version": mv.version, "champion": str(won).lower()})
+    return res
 
 
 class MlflowUnavailable(RuntimeError):

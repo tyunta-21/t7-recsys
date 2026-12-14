@@ -4,6 +4,7 @@ as_of - 14 days and test on the last 14 days of the published data.
     python -m src.evaluate                       # DB data, config.yaml
     python -m src.evaluate --source synthetic    # no DB needed
     python -m src.evaluate --set u2i.w_pop=0.5 --grid i2i.w_coview=0,0.5,1
+    python -m src.evaluate --mlflow              # + Model Registry: best config -> version, alias "champion"
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ from .config import apply_overrides, load_config
 from .data import Data, k_from, load_db, make_synthetic, to_ts
 from .models import run_all
 from .tracking import mlflow_run
+from .tracking import pipeline_id as tracking_pipeline_id
 
 
 # ------------------------------------------------------------------ metrics
@@ -165,6 +167,8 @@ def main(argv=None):
     ap.add_argument("--quiet", action="store_true", help="only the final table")
     ap.add_argument("--out", default="reports/offline_results.csv")
     ap.add_argument("--mlflow", action="store_true", help="log every variant as an MLflow run")
+    ap.add_argument("--no-register", action="store_true",
+                    help="with --mlflow: do not put the winning config on the Model Registry shelf")
     a = ap.parse_args(argv)
 
     cfg = load_config(a.config, a.set)
@@ -197,6 +201,12 @@ def main(argv=None):
             best = max(rows, key=lambda r: r.get("score", float("-inf")))
             run.tags({"best_overrides": best["overrides"] or "(base config)"})
             run.metrics({f"best.{k}": v for k, v in best.items()})
+        if rows and not a.no_register:   # best of this launch -> new version, champion if it beats the old one
+            i = max(range(len(rows)), key=lambda j: rows[j].get("score", float("-inf")))
+            run.register(apply_overrides(cfg, runs[i]), rows[i],
+                         {"round_id": data.meta.get("round_id"), "as_of": data.meta.get("as_of"),
+                          "source": a.source, "overrides": rows[i]["overrides"] or "(base config)",
+                          "pipeline_run_id": tracking_pipeline_id()})
         df = pd.DataFrame(rows)
         run.table(df, "offline_results.csv")   # this launch only; reports/ keeps the full history
     out = Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)

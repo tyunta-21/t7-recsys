@@ -113,3 +113,25 @@ score **0.1233** (baseline 0.0680, +81%), u2i nDCG 0.087, i2i nDCG 0.208, covera
 Shu raunddagi etalon yechim: 0.1008 (pass).
 
 Noutbuklar: `notebooks/02_model.ipynb` (model), `03_evaluation.ipynb` (baholash), `04_submission.ipynb` (yozish/score).
+
+## Model Registry: eng yaxshi config "javonda" (`champion`)
+
+Har safar `python -m src.evaluate --mlflow` (Airflow'da `offline_eval` qadami) ishlaganda:
+
+1. Shu ishga tushishning eng yaxshi config'i (`--grid`/`--sweep` bo'lsa, eng yuqori `score`li variant)
+   run'ga `model/config.yaml` va `model/metrics.json` sifatida saqlanadi.
+2. U MLflow Model Registry'da `t7-recsys` modelining yangi versiyasi bo'ladi
+   (teglar: `score`, `round_id`, `as_of`, `overrides`, `pipeline_run_id`).
+3. Agar uning offline `score`i hozirgi `champion` versiyasidan yuqori bo'lsa (yoki champion hali yo'q bo'lsa),
+   `champion` aliasi yangi versiyaga o'tadi. Aks holda champion joyida qoladi.
+
+Ko'rish: MLflow → **Models** → `t7-recsys` → `@champion`. Kodda:
+```
+mlflow artifacts download -u models:/t7-recsys@champion -d champion/
+python -m src.recommend --config champion/config.yaml --run-name v8 --dry-run
+```
+Model har safar `config.yaml` dan qaytadan quriladi, shuning uchun javonda faqat config va metrikalar turadi
+(og'ir fayllar emas). Diqqat: har xil raundlar (`round_id`) — har xil imtihon, ularning `score`ini
+to'g'ridan-to'g'ri solishtirish taxminiy. Champion'ni o'zgartirishdan oldin versiyaning `round_id` tegiga qarang.
+O'chirish: `--no-register`. Registry ishlamasa (masalan, file store), faqat xabar chiqadi, run to'xtamaydi.
+Registry uchun MLflow serveri baza bilan ishlashi kerak (`airflow/docker-compose.yaml` da sqlite bor).
