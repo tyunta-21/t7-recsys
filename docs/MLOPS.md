@@ -77,6 +77,16 @@ python -m src.recommend --run-name v7 --dry-run --mlflow
 ```
 Server manzili `MLFLOW_TRACKING_URI` orqali o'zgartiriladi (standart: http://localhost:5000).
 Server ishlamasa yoki `mlflow` o'rnatilmagan bo'lsa, `--mlflow` shunchaki o'chadi va run odatdagidek davom etadi.
+`MLFLOW_STRICT=1` bo'lsa esa (Airflow'da shunday) xato beradi: loglar jimgina yo'qolmaydi.
+
+## Xatolar va ogohlantirish (Airflow)
+
+- Har bir qadam xato bo'lsa **2 marta qayta urinadi** (2 daqiqa oraliq). `write_run` qayta urinmaydi:
+  bazaga ikki marta yozish yoki `eval.score_run` limitini sarflash xavfi bor.
+- Oxirgi urinish ham xato bo'lsa `src/alerts.py` logga `ALERT: T7 pipeline FAILED ...` yozadi.
+  `.env` da `ALERT_WEBHOOK_URL` (Slack/Mattermost) yoki `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`
+  berilsa, xabar o'sha yerga ham yuboriladi (namuna: `.env.example`).
+- Airflow ichida `MLFLOW_STRICT=1`: MLflow server ishlamasa qadam qizaradi va ogohlantirish keladi.
 
 ## To'xtatish
 

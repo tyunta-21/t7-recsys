@@ -4,18 +4,31 @@ check_db -> download -> offline_eval -> build (dry run + CSV) -> [write_gate] ->
 
 Nothing is written to the DB unless the run is triggered with write=true, so a manual
 "Trigger" never spends eval.score_run quota by accident. Every step logs to MLflow (--mlflow).
+
+Failures: each task retries twice (2 min apart) and, once it finally fails, src.alerts.notify_failure
+writes an ALERT line to the log (+ webhook / Telegram if configured). write_run never retries: a second
+try could write twice or spend one more eval.score_run. MLFLOW_STRICT=1 (docker-compose) makes a dead
+MLflow server a failure too, instead of a run with no logs.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.providers.standard.operators.python import ShortCircuitOperator
 from airflow.sdk import DAG, Param
 
+from src.alerts import notify_failure   # PYTHONPATH=/opt/t7 (docker-compose)
+
 PROJECT = "/opt/t7"                    # the repo, mounted by airflow/docker-compose.yaml
 PY = f"cd {PROJECT} && python -m"
 CSV = "out/airflow/{{ params.run_name }}"
+
+DEFAULT_ARGS = {
+    "retries": 2,                      # network / Tailscale / MLflow hiccups usually pass in a minute
+    "retry_delay": timedelta(minutes=2),
+    "on_failure_callback": notify_failure,   # called once, after the last retry
+}
 
 with DAG(
     dag_id="t7_recsys",
@@ -23,6 +36,7 @@ with DAG(
     schedule=None,                     # manual: every round needs a fresh build, quota is 10 scores a day
     start_date=datetime(2026, 12, 1),
     catchup=False,
+    default_args=DEFAULT_ARGS,
     tags=["t7", "recsys", "mlflow"],
     params={
         "run_name": Param("airflow_v7", type="string", description="model_name in ml.model_runs"),
@@ -57,6 +71,7 @@ with DAG(
         task_id="write_run",
         bash_command=(f"{PY} src.recommend --run-name {{{{ params.run_name }}}} --from-csv {CSV} --mlflow"
                       "{% if params.score %} --score{% endif %}"),
+        retries=0,                     # not idempotent: a retry could write twice / spend a score
     )
 
     check_db >> download >> offline_eval >> build >> write_gate >> write_run
