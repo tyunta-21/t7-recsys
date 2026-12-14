@@ -176,7 +176,7 @@ def main(argv=None):
         runs = [[]] + [[f"{g.split('=')[0]}={v}"] for g in a.sweep for v in g.split("=", 1)[1].split(",")]
     rows = []
     with mlflow_run("offline_eval", a.mlflow) as run:
-        run.tags({"entry": "evaluate", "source": a.source, "as_of": data.meta.get("as_of"),
+        run.tags({"entry": "evaluate", "step": "offline_eval", "source": a.source, "as_of": data.meta.get("as_of"),
                   "round_id": data.meta.get("round_id"), "variants": len(runs)})
         for ov in runs:
             name = " ".join(a.set + ov) or "config.yaml"

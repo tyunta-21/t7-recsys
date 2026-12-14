@@ -147,8 +147,10 @@ def main(argv=None):
     a = ap.parse_args(argv)
 
     cfg = load_config(a.config, a.set)
-    with mlflow_run(a.run_name, a.mlflow) as run:
-        run.tags({"entry": "recommend", "source": a.source, "dry_run": a.dry_run, "git_commit": _git_commit(),
+    step = "write" if a.from_csv else "build"
+    # build and write of one model are two runs: give them different names, not run_name twice
+    with mlflow_run(f"{a.run_name}-write" if a.from_csv else a.run_name, a.mlflow) as run:
+        run.tags({"entry": "recommend", "step": step, "model_name": a.run_name, "source": a.source, "dry_run": a.dry_run, "git_commit": _git_commit(),
                   "overrides": " ".join(a.set) or None, "from_csv": a.from_csv})
         if a.from_csv:
             return submit_csv(cfg, a, run)

@@ -11,6 +11,12 @@ silently losing the logs. Has no effect without --mlflow.
     python -m src.recommend --run-name v7 --dry-run --mlflow
     python -m src.evaluate --mlflow
 Server address: MLFLOW_TRACKING_URI, default http://localhost:5000.
+
+One pipeline = one group of runs. When T7_PIPELINE_RUN is set (Airflow sets it to the DAG run_id), every
+run is tagged pipeline_run_id=<that id> and is nested under one parent run "<T7_PIPELINE_NAME> (pipeline)",
+created by the first step and found again by the next ones. So offline_eval, build and write show up as
+one tree in the MLflow UI, and `tags.pipeline_run_id = '...'` finds the whole launch. Without the variable
+nothing changes: a plain top-level run, as before.
 """
 from __future__ import annotations
 
@@ -105,6 +111,57 @@ def _reachable(uri: str) -> bool:
         return False
 
 
+PIPELINE_TAG = "pipeline_run_id"
+ROLE_TAG = "pipeline_role"
+
+
+def pipeline_id() -> str | None:
+    return os.getenv("T7_PIPELINE_RUN", "").strip() or None
+
+
+def _pipeline_parent(mlflow, experiment: str, pid: str) -> str:
+    """run_id of the parent run for pipeline `pid`: found by tag, or created by the first step."""
+    client = mlflow.tracking.MlflowClient()
+    exp = mlflow.get_experiment_by_name(experiment)
+    quoted = pid.replace("'", "\\'")
+    found = client.search_runs([exp.experiment_id], max_results=1,
+                               filter_string=f"tags.{PIPELINE_TAG} = '{quoted}' and tags.{ROLE_TAG} = 'parent'")
+    if found:
+        return found[0].info.run_id
+    name = os.getenv("T7_PIPELINE_NAME", "").strip() or pid
+    run = client.create_run(exp.experiment_id, run_name=f"{name} (pipeline)",
+                            tags={PIPELINE_TAG: pid, ROLE_TAG: "parent"})
+    return run.info.run_id
+
+
+@contextmanager
+def _in_pipeline(mlflow, experiment: str, pid: str | None):
+    """Yields start_run tags that hang the run under the pipeline parent; keeps the parent's status current."""
+    if not pid:
+        yield {}
+        return
+    try:
+        parent = _pipeline_parent(mlflow, experiment, pid)
+        client = mlflow.tracking.MlflowClient()
+        client.update_run(parent, status="RUNNING")
+    except Exception as e:  # noqa: BLE001
+        if strict():
+            raise MlflowUnavailable(f"mlflow: pipeline parent run failed ({e}) and MLFLOW_STRICT=1") from e
+        print(f"mlflow: pipeline parent run failed ({e}), logging a separate run")
+        yield {PIPELINE_TAG: pid}
+        return
+    print(f"mlflow: pipeline {pid} -> parent run {parent}")
+    status = "FAILED"
+    try:
+        yield {PIPELINE_TAG: pid, ROLE_TAG: "step", "mlflow.parentRunId": parent}
+        status = "FINISHED"
+    finally:
+        try:
+            client.set_terminated(parent, status=status)
+        except Exception as e:  # noqa: BLE001  the step itself already ran
+            print(f"mlflow: parent status not updated ({e})")
+
+
 @contextmanager
 def mlflow_run(run_name: str, enabled: bool, experiment: str = EXPERIMENT):
     """Yields a _Run. Off (no-op) unless enabled and mlflow works."""
@@ -124,6 +181,7 @@ def mlflow_run(run_name: str, enabled: bool, experiment: str = EXPERIMENT):
         return
     mlflow.set_tracking_uri(uri)
     mlflow.set_experiment(experiment)
-    with mlflow.start_run(run_name=run_name) as r:
-        print(f"mlflow: run {r.info.run_id} in experiment '{experiment}' at {uri}")
-        yield _Run(mlflow)
+    with _in_pipeline(mlflow, experiment, pipeline_id()) as tags:
+        with mlflow.start_run(run_name=run_name, tags=tags or None) as r:
+            print(f"mlflow: run {r.info.run_id} in experiment '{experiment}' at {uri}")
+            yield _Run(mlflow)

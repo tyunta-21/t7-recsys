@@ -9,6 +9,9 @@ Failures: each task retries twice (2 min apart) and, once it finally fails, src.
 writes an ALERT line to the log (+ webhook / Telegram if configured). write_run never retries: a second
 try could write twice or spend one more eval.score_run. MLFLOW_STRICT=1 (docker-compose) makes a dead
 MLflow server a failure too, instead of a run with no logs.
+
+MLflow: one DAG run = one parent run "<run_name> (pipeline)" with offline_eval, build and write nested
+under it, all tagged pipeline_run_id=<Airflow run_id> (T7_PIPELINE_RUN, see src/tracking.py).
 """
 from __future__ import annotations
 
@@ -23,6 +26,8 @@ from src.alerts import notify_failure   # PYTHONPATH=/opt/t7 (docker-compose)
 PROJECT = "/opt/t7"                    # the repo, mounted by airflow/docker-compose.yaml
 PY = f"cd {PROJECT} && python -m"
 CSV = "out/airflow/{{ params.run_name }}"
+# groups this DAG run's MLflow runs under one parent; append_env keeps PATH, MLFLOW_* etc.
+MLFLOW_ENV = {"T7_PIPELINE_RUN": "{{ run_id }}", "T7_PIPELINE_NAME": "{{ params.run_name }}"}
 
 DEFAULT_ARGS = {
     "retries": 2,                      # network / Tailscale / MLflow hiccups usually pass in a minute
@@ -55,11 +60,13 @@ with DAG(
     offline_eval = BashOperator(
         task_id="offline_eval",
         bash_command=f"{PY} src.evaluate --mlflow --quiet",
+        env=MLFLOW_ENV, append_env=True,
     )
 
     build = BashOperator(
         task_id="build",
         bash_command=f"{PY} src.recommend --run-name {{{{ params.run_name }}}} --dry-run --mlflow --save-csv {CSV}",
+        env=MLFLOW_ENV, append_env=True,
     )
 
     write_gate = ShortCircuitOperator(
@@ -71,6 +78,7 @@ with DAG(
         task_id="write_run",
         bash_command=(f"{PY} src.recommend --run-name {{{{ params.run_name }}}} --from-csv {CSV} --mlflow"
                       "{% if params.score %} --score{% endif %}"),
+        env=MLFLOW_ENV, append_env=True,
         retries=0,                     # not idempotent: a retry could write twice / spend a score
     )
 
