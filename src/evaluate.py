@@ -178,6 +178,7 @@ def main(argv=None):
     with mlflow_run("offline_eval", a.mlflow) as run:
         run.tags({"entry": "evaluate", "step": "offline_eval", "source": a.source, "as_of": data.meta.get("as_of"),
                   "round_id": data.meta.get("round_id"), "variants": len(runs)})
+        run.config(cfg)
         for ov in runs:
             name = " ".join(a.set + ov) or "config.yaml"
             print("==", name)
@@ -196,8 +197,9 @@ def main(argv=None):
             best = max(rows, key=lambda r: r.get("score", float("-inf")))
             run.tags({"best_overrides": best["overrides"] or "(base config)"})
             run.metrics({f"best.{k}": v for k, v in best.items()})
+        df = pd.DataFrame(rows)
+        run.table(df, "offline_results.csv")   # this launch only; reports/ keeps the full history
     out = Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
-    df = pd.DataFrame(rows)
     df.to_csv(out, mode="a", header=not out.exists(), index=False)
     if len(rows) > 1:
         df["overrides"] = df.overrides.replace("", "(base config)")

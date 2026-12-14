@@ -106,6 +106,10 @@ def write_run(cfg: dict, run_name: str, u2i: pd.DataFrame, i2i: pd.DataFrame, me
         conn.close()
 
 
+SUBMISSION_DIR = "submission"   # MLflow artifact folder with the tables of a run
+SUBMISSION_FILES = ("user_recommendations.csv", "similar_items.csv", "meta.json")
+
+
 def submit_csv(cfg: dict, a, run=None) -> int | None:
     d = Path(a.from_csv)
     u2i = pd.read_csv(d / "user_recommendations.csv")
@@ -122,6 +126,9 @@ def submit_csv(cfg: dict, a, run=None) -> int | None:
         print("WARNING:", p)
     if problems:
         raise SystemExit("fix the problems above before writing a run")
+    if run is not None:   # exactly the tables this step sends
+        for f in SUBMISSION_FILES:
+            run.artifact(d / f, SUBMISSION_DIR)
     if a.dry_run:
         print("dry run: nothing written")
         return None
@@ -152,6 +159,7 @@ def main(argv=None):
     with mlflow_run(f"{a.run_name}-write" if a.from_csv else a.run_name, a.mlflow) as run:
         run.tags({"entry": "recommend", "step": step, "model_name": a.run_name, "source": a.source, "dry_run": a.dry_run, "git_commit": _git_commit(),
                   "overrides": " ".join(a.set) or None, "from_csv": a.from_csv})
+        run.config(cfg)
         if a.from_csv:
             return submit_csv(cfg, a, run)
         return _build_and_write(cfg, a, run)
@@ -189,7 +197,11 @@ def _build_and_write(cfg: dict, a, run):
         (d / "meta.json").write_text(json.dumps(dict(run_name=a.run_name, overrides=a.set, meta=meta, params=params,
                                                      new_items=sorted(new_items)), default=str))
         print(f"saved to {d}/")
-        run.artifact(d / "meta.json")
+        for f in SUBMISSION_FILES:
+            run.artifact(d / f, SUBMISSION_DIR)
+    else:
+        run.table(u2i, "user_recommendations.csv", SUBMISSION_DIR)
+        run.table(i2i, "similar_items.csv", SUBMISSION_DIR)
     if a.dry_run or a.source == "synthetic":
         print("dry run: nothing written")
         return None

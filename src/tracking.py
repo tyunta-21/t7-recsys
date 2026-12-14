@@ -17,11 +17,18 @@ run is tagged pipeline_run_id=<that id> and is nested under one parent run "<T7_
 created by the first step and found again by the next ones. So offline_eval, build and write show up as
 one tree in the MLflow UI, and `tags.pipeline_run_id = '...'` finds the whole launch. Without the variable
 nothing changes: a plain top-level run, as before.
+
+What a run keeps as files (artifacts), so any launch can be opened later and checked:
+config.yaml (the config actually used, after --set overrides), and for recommend the submitted tables in
+submission/ (user_recommendations.csv, similar_items.csv, meta.json); for evaluate offline_results.csv.
 """
 from __future__ import annotations
 
+import json
 import os
+import tempfile
 from contextlib import contextmanager
+from pathlib import Path
 
 DEFAULT_URI = "http://localhost:5000"
 EXPERIMENT = "t7-recsys"
@@ -67,15 +74,38 @@ class _Run:
         if self.on:
             self.mlflow.set_tags({k: str(v) for k, v in d.items() if v is not None})
 
-    def artifact(self, path):
+    def artifact(self, path, folder: str | None = None):
+        """Log a file (or a folder's files) as an artifact, under `folder` in the run if given."""
         if self.on and os.path.exists(path):
             try:
                 if os.path.isdir(path):
-                    self.mlflow.log_artifacts(str(path))
+                    self.mlflow.log_artifacts(str(path), artifact_path=folder)
                 else:
-                    self.mlflow.log_artifact(str(path))
+                    self.mlflow.log_artifact(str(path), artifact_path=folder)
             except Exception as e:  # noqa: BLE001  artifacts are a bonus, never fatal
                 print(f"mlflow: artifact {path} not saved ({e})")
+
+    def _write_and_log(self, name: str, write, folder: str | None = None):
+        if not self.on:
+            return
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / name
+                write(path)
+                self.artifact(path, folder)
+        except Exception as e:  # noqa: BLE001
+            print(f"mlflow: artifact {name} not saved ({e})")
+
+    def config(self, cfg: dict, name: str = "config.yaml"):
+        """Save the config this run actually used (overrides applied) as config.yaml."""
+        import yaml
+        plain = json.loads(json.dumps(cfg, default=str))   # numpy / Path values -> plain YAML
+        self._write_and_log(name, lambda p: p.write_text(
+            yaml.safe_dump(plain, sort_keys=False, allow_unicode=True), encoding="utf-8"))
+
+    def table(self, df, name: str, folder: str | None = None):
+        """Save a DataFrame as a CSV artifact."""
+        self._write_and_log(name, lambda p: df.to_csv(p, index=False), folder)
 
     @contextmanager
     def child(self, name: str):
