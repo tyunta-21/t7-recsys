@@ -44,8 +44,9 @@ MLflow va Airflow uning ustiga qo'shilgan, kodni o'zgartirmasdan ham ishlatish m
    bazaga hech narsa yozilmaydi va kvota sarflanmaydi.
 2. Graph ko'rinishida vazifalar yashil bo'lishini ko'rsating, `build` logida
    `round ..., k=10: ... test users` va `dry run: nothing written` chiqadi.
-3. MLflow'da ikkita yangi run paydo bo'ladi: `offline_eval` (offline score, nDCG, recall) va
-   `airflow_v7` (parametrlar, `new_items_share`, `build_seconds`). Ikki run'ni tanlab **Compare** qiling.
+3. MLflow'da bitta ota run `airflow_v7 (pipeline)` paydo bo'ladi, uni ochsangiz ichida qadamlar:
+   `offline_eval` (offline score, nDCG, recall), `airflow_v7` (parametrlar, `new_items_share`,
+   `build_seconds`) va `write=true` bo'lsa `airflow_v7-write`. Ikki run'ni tanlab **Compare** qiling.
 4. Haqiqiy topshirish kerak bo'lsa: `write=true` (va kerak bo'lsa `score=true`, kuniga 10 marta).
    Shunda `ml.model_runs`, `ml.recs_u2i`, `ml.recs_i2i` bitta `run_id` bilan yoziladi va bu `run_id`
    MLflow'da `db_run_id` tegi sifatida ko'rinadi.
@@ -87,6 +88,15 @@ Server ishlamasa yoki `mlflow` o'rnatilmagan bo'lsa, `--mlflow` shunchaki o'chad
   `.env` da `ALERT_WEBHOOK_URL` (Slack/Mattermost) yoki `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`
   berilsa, xabar o'sha yerga ham yuboriladi (namuna: `.env.example`).
 - Airflow ichida `MLFLOW_STRICT=1`: MLflow server ishlamasa qadam qizaradi va ogohlantirish keladi.
+
+## Bitta DAG ishga tushishi = bitta MLflow daraxti
+
+DAG har bir qadamga `T7_PIPELINE_RUN={{ run_id }}` beradi. `src/tracking.py` birinchi qadamda ota run
+`<run_name> (pipeline)` ochadi, keyingi qadamlar uni teg orqali topib, ichiga joylashadi (nested run).
+Har bir run'da `pipeline_run_id` tegi bor: MLflow qidiruvida
+`tags.pipeline_run_id = 'manual__...'` butun ishga tushishni topadi. Ota run holati oxirgi qadamni
+ko'rsatadi (`FAILED` bo'lsa, qaysi qadam qizarganini ichidan ko'rasiz). Airflow'siz qo'lda ham
+guruhlash mumkin: `T7_PIPELINE_RUN=test1 python -m src.evaluate --mlflow`.
 
 ## To'xtatish
 
