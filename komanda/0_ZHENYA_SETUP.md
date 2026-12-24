@@ -87,6 +87,6 @@
 Закройте #1, когда пункты 1–5 готовы.
 
 ## 7. Разослать задания
-Каждому участнику отправьте его файл из папки `komanda/`: `1_DATA_ENGINEER.md`, `2_ANALITIK.md`, `3_MLOPS.md`, `6_QA.md`. `5_TAQDIMOT.md` — для вас и Data engineer.
+Каждому участнику отправьте его файл из папки `komanda/`: `1_DATA_ENGINEER.md`, `2_ANALITIK.md`, `3_MLOPS.md`, `6_QA.md`.
 Data engineer дополнительно получает `.env`, лично и вне GitHub.
 Как ревьюить их PR, описано в `4_ZHENYA_REVIEW.md`.
